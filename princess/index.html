@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-
 <title>公主視界大冒險</title>
 <script id="hatch-space-target">
   (() => {
@@ -1042,6 +1041,42 @@
   .char-card.full-art .char-sprite.fx-party{animation:charHop .9s cubic-bezier(.3,1.4,.5,1) 2,charIdle 3.4s ease-in-out 1.8s infinite}
   .fb-char-wrap .char-card.full-art .char-sprite{border:5px solid #fff;border-radius:24px;box-shadow:0 14px 30px rgba(225,75,138,.35);filter:none}
   .char-thumb.full-art{background-size:cover;background-position:50% 28%}
+
+  /* 家長專區：逐項寶石價格表 */
+  .dp-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:8px 0}
+  .dp-rooms{display:flex;flex-wrap:wrap;gap:6px}
+  .dp-rooms button{border:2px solid #f3c6dc;background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;color:#8a4f6e;cursor:pointer;font-size:.95rem}
+  .dp-rooms button.on{background:linear-gradient(135deg,#ff8fc0,#b58cff);color:#fff;border-color:transparent}
+  .dp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .dp-field .dp-actions .btn{padding:6px 14px;font-size:.92rem;white-space:nowrap;min-height:0;width:auto}
+  .dp-field .dp-bulk{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#7a4a66;white-space:nowrap}
+  .dp-field .dp-bulk input{width:90px;min-width:0;padding:6px 8px}
+  .dp-table-wrap{max-height:420px;overflow:auto;border:2px solid #f6d6e6;border-radius:16px;background:#fff}
+  .dp-table{width:100%;border-collapse:collapse;font-size:.95rem}
+  .dp-table th,.dp-table td{padding:6px 10px;border-bottom:1px solid #f8e3ee;text-align:left;vertical-align:middle}
+  .dp-table thead th{position:sticky;top:0;background:#fff0f7;z-index:1;color:#8a4f6e}
+  .dp-table td{white-space:nowrap}
+  .dp-table td.dp-slot{white-space:normal;font-weight:800;color:#7a3f63;background:#fffafd}
+  .dp-table .dp-tier{display:inline-block;min-width:44px;font-size:.82rem;font-weight:800;color:#9b6bd6}
+  .dp-field .dp-table input{width:100px;min-width:0;padding:5px 8px;border:2px solid #f0c9dd;border-radius:10px;font-size:1rem;font-weight:800}
+  .dp-field .dp-table input.custom{border-color:#e85695;background:#fff0f7;color:#c2185b}
+  .dp-table .dp-def{color:#a08494;font-size:.85rem}
+  .dp-table .dp-owned{color:#3d9a6a;font-size:.82rem;font-weight:800}
+
+  /* 場景圖改用孩子選的角色：整張插畫填滿；去背角色放在粉彩底上 */
+  .scene-img.hero-scene.full-art{object-fit:cover;object-position:50% 26%}
+  .scene-img.hero-scene.cut-art{object-fit:contain;object-position:50% 100%;
+    background:radial-gradient(circle at 50% 38%,#fff 0,#ffeaf5 45%,#efe3ff 100%)}
+  /* 中間已經是同一位角色，右下角與完成畫面旁邊的小角色就不重複出現 */
+  #feedbackOverlay .fb-char-wrap{display:none!important}
+  .finish-princess{display:none!important}
+
+  /* 夢想小屋一律橫式滿版：平板直拿時把整個夢想小屋轉成橫的，填滿螢幕 */
+  html body .dream-overlay.show::before{content:none!important;display:none!important}
+  @media (orientation:portrait){
+    html body .dream-overlay iframe{inset:auto;top:0;left:100vw;left:100dvw;width:100vh;width:100dvh;height:100vw;height:100dvw;
+      transform-origin:0 0;transform:rotate(90deg)}
+  }
   /* 夢想小屋（取代公主衣櫥）：全螢幕框架 */
   .dream-overlay{position:fixed;inset:0;z-index:70;display:none;background:linear-gradient(180deg,#bde6ff,#e6d9ff 45%,#ffd9ec)}
   .dream-overlay.show{display:block}
@@ -2058,7 +2093,8 @@
       <p class="muted" style="line-height:1.7;margin-top:0">
         原本的公主衣櫥已改為「夢想小屋：我的夢幻家園」：8 個空間、55 個家具位、共 198 種家具款式，
         <b>全部都用練習得到的寶石兌換</b>，越稀有越多寶石：● 初級（第 1 款）5、◆ 進階（第 2 款）12、★ 稀有（第 3 款）25、♛ 傳說（第 4 款以後）50，
-        再依空間乘倍率（臥室／客廳 ×1、廚房／浴室 ×1.2、車庫／庭園 ×1.4、汽車／房屋外觀 ×1.6），最後乘下方的價格倍率。
+        再依空間乘倍率（臥室／客廳 ×1、廚房／浴室 ×1.2、車庫／庭園 ×1.4、汽車／房屋外觀 ×1.6），最後乘下方的價格倍率；
+        也可以在下方「逐項設定」直接指定每一樣東西要幾顆寶石。
         家具第一次換到時是初級款，其他款式之後再用寶石換；顏色與配件圖案可以免費隨意換。
         「房屋外觀」是一整張水彩插畫，分 7 個區域蓋著雲霧，用寶石解鎖一區就露出一區：天空、圍籬（進階）、屋頂、陽台、玄關（稀有）、玫瑰尖塔、車道小車（傳說）。
         寶石依每題視標大小等級給（第 1–15 級 1 顆、16–19 級 2 顆、20 級 5 顆、21 級 6 顆…25 級 10 顆），鼓勵孩子挑戰更小的視標。
@@ -2069,6 +2105,21 @@
         <div class="field"><label for="setPriceMultiplier">夢想小屋寶石兌換價格倍率（0.5–2）</label>
           <input type="number" id="setPriceMultiplier" min="0.5" max="2" step="0.1">
           <div class="hint">1＝原價；調低讓孩子更快換到，調高拉長收集時間。</div></div>
+        <div class="field dp-field" style="grid-column:1/-1">
+          <label>夢想小屋：逐項設定每一樣東西的寶石數量</label>
+          <div class="hint">空白＝用預設價格（等級價 × 空間倍率 × 上面的倍率）；填數字就固定用這個價格，填 0 表示免費。改完自動儲存。</div>
+          <div class="dp-tools">
+            <div class="dp-rooms" id="dpRooms" role="tablist" aria-label="選空間"></div>
+            <div class="dp-actions">
+              <span class="dp-bulk">這個空間全部設為 <input type="number" id="dpBulkVal" min="0" max="9999" step="1" placeholder="數量"> 顆
+                <button type="button" class="btn" id="dpBulkBtn">套用</button></span>
+              <button type="button" class="btn" id="dpResetRoom">這個空間恢復預設</button>
+              <button type="button" class="btn" id="dpResetAll">全部恢復預設</button>
+            </div>
+          </div>
+          <div class="dp-table-wrap"><table class="dp-table" id="dpTable"></table></div>
+          <div class="hint" id="dpSummary"></div>
+        </div>
         <div class="field" style="display:none"><label for="setAdvMinutes">進階成就：累計遊玩分鐘</label>
           <input type="number" id="setAdvMinutes" min="5" max="600" step="5"></div>
         <div class="field" style="display:none"><label for="setRareDays">稀有成就：連續參與天數</label>
@@ -3134,9 +3185,25 @@ const DreamHouse={
   },
   tierOf(i){ return DREAM_TIERS[Math.min(Math.max(0,i),DREAM_TIERS.length-1)]; },
   tierIndex(roomId,i,slotId){ return (roomId==="exterior"&&slotId&&DREAM_EXT_TIER[slotId]!=null)?DREAM_EXT_TIER[slotId]:i; },
-  priceOf(roomId,i,slotId){
+  /* 預設價格：等級價 × 空間倍率 × 家長倍率 */
+  defaultPrice(roomId,i,slotId){
     const mult=(state.settings&&state.settings.priceMultiplier)||1;
     return Math.max(1,Math.round(this.tierOf(this.tierIndex(roomId,i,slotId)).price*(DREAM_ROOM_MULT[roomId]||1)*mult));
+  },
+  /* 家長在「逐項設定價格」填的數字優先；沒填就用預設價格 */
+  customPrice(roomId,i,slotId){
+    const o=state.settings&&state.settings.dreamPrices, k=roomId+"."+slotId+"."+i;
+    return (o&&slotId&&Number.isInteger(o[k]))?o[k]:null;
+  },
+  priceOf(roomId,i,slotId){
+    const c=this.customPrice(roomId,i,slotId);
+    return c!=null?c:this.defaultPrice(roomId,i,slotId);
+  },
+  priceTable(){
+    const t={};
+    DREAM_CATALOG.forEach(r=>r.slots.forEach(s=>{ if(s.id==="carspot") return;
+      s.styles.forEach((_,i)=>{ t[r.id+"."+s.id+"."+i]=this.priceOf(r.id,i,s.id); }); }));
+    return t;
   },
   owns(roomId,slotId,i){ return (this.store().owned[roomId+"."+slotId]||[]).includes(i); },
   totalCount(){ return DREAM_CATALOG.reduce((a,r)=>a+r.slots.filter(x=>x.id!=="carspot")
@@ -3159,12 +3226,14 @@ const DreamHouse={
   },
   wallet(){
     return {gems:state.rewards.gems,owned:JSON.parse(JSON.stringify(this.store().owned)),
-      mult:(state.settings&&state.settings.priceMultiplier)||1,
+      mult:(state.settings&&state.settings.priceMultiplier)||1,prices:this.priceTable(),
       tiers:DREAM_TIERS,roomMult:DREAM_ROOM_MULT,levelTable:LEVEL_GEM_TABLE};
   },
   post(msg){ try{ if(this.frame&&this.frame.contentWindow) this.frame.contentWindow.postMessage(msg,"*"); }catch(e){} },
   open(){
     const ov=$("dreamHouseOverlay");
+    /* 支援的裝置（安裝版、全螢幕）直接鎖成橫向；不支援的（如 iPad Safari）由 CSS 轉成橫式 */
+    try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); }catch(e){}
     if(!this.frame){
       this.frame=document.createElement("iframe");
       this.frame.id="dreamHouseFrame";
@@ -3183,6 +3252,7 @@ const DreamHouse={
   close(){
     const ov=$("dreamHouseOverlay");
     ov.classList.remove("show"); ov.setAttribute("aria-hidden","true");
+    try{ if(screen.orientation&&screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
     this.flush();
   },
   isOpen(){ const ov=$("dreamHouseOverlay"); return !!ov&&ov.classList.contains("show"); },
@@ -3313,6 +3383,23 @@ const CharFX={
     else if(mode==="oops"||mode==="skip") this.play(card,"cheer");
   }
 };
+
+/* 開場、答題回饋、完成畫面的公主插圖，一律換成孩子選的角色（同一位角色，不再出現另一位公主） */
+function heroSceneImg(anim,alt){
+  const c=heroCharacter();
+  return '<img class="scene-img hero-scene'+(c.full?' full-art':' cut-art')+(anim?' scene-anim-'+anim:'')+'" src="'+c.img+'" alt="'+esc(alt||c.name)+'">';
+}
+const HERO_SCENE_CAPTIONS={
+  ok:{spin:"{n}開心地轉圈圈！",dance:"{n}跳起舞來為你慶祝！",hug:"{n}給你一個大大的抱抱！",bouquet:"{n}送你一大束漂亮的花！",
+    fireworks:"{n}放煙火為你歡呼！",fairy:"{n}灑下金色星塵給你！",crown:"{n}為你戴上閃亮皇冠！",unicorn:"{n}開心得要飛上星空了！",
+    rainbow:"{n}陪你走過彩虹橋！",tea:"{n}請你喝花園下午茶！",animals:"{n}和動物朋友一起開派對！",balloon:"{n}高興得要飛上天了！"},
+  no:{hug:"{n}張開手抱抱你，差一點點而已",bouquet:"{n}送你一朵花，你很勇敢",rose:"{n}眨眨眼鼓勵你",
+    cheer:"{n}比出加油，你可以的！",clap:"{n}拍拍手，陪你再試一次",bear:"{n}陪你慢慢看"}
+};
+function heroSceneCaption(scene,correct){
+  const t=(HERO_SCENE_CAPTIONS[correct?"ok":"no"]||{})[scene&&scene.id];
+  return t?t.replace("{n}",heroCharacter().name):(scene&&scene.caption)||"";
+}
 let charPickKind=null;
 function openCharPicker(){
   charPickKind=heroCharacter().kind;
@@ -3913,6 +4000,10 @@ function normalizeStateData(data){
   settings.stickerStreakDays=int(settings.stickerStreakDays,def.stickerStreakDays,2,60);
   settings.stickerValue=int(settings.stickerValue,def.stickerValue,0,100000);
   settings.priceMultiplier=num(settings.priceMultiplier,def.priceMultiplier,0.5,2);
+  { const src=(settings.dreamPrices&&typeof settings.dreamPrices==="object")?settings.dreamPrices:{}, out={};
+    Object.keys(src).forEach(k=>{ const v=Number(src[k]);
+      if(/^[a-z]+\.[a-z0-9_]+\.\d{1,2}$/.test(k)&&Number.isFinite(v)) out[k]=Math.max(0,Math.min(9999,Math.round(v))); });
+    settings.dreamPrices=out; }
   settings.advMinutes=int(settings.advMinutes,def.advMinutes,5,600);
   settings.rareDays=int(settings.rareDays,def.rareDays,2,30);
   settings.rareMinutes=int(settings.rareMinutes,def.rareMinutes,30,3000);
@@ -6370,8 +6461,7 @@ const Game = {
     const icon=themeInfo?themeInfo.icon:"★";
     this.lock=true;
     $("ritualInner").innerHTML=
-      '<div class="scene-card"><img class="scene-img scene-anim-float" src="'+IMG_POOL.p5+'" '
-      +'alt="公主微笑揮手打招呼">'+Feedback.sparkles(8)+'</div>'
+      '<div class="scene-card">'+heroSceneImg("float",heroCharacter().name+"微笑揮手打招呼")+Feedback.sparkles(8)+'</div>'
       +'<div class="feedback-msg">今天我們一起玩，你一定可以的！</div>'
       +'<div class="ritual-goal"><span>'+icon+'</span> 今天的目標：'+esc(goal)+'</div>'
       +'<div class="feedback-sub">每一次嘗試都有勇氣星星，慢慢看就好</div>'
@@ -6794,7 +6884,7 @@ const Game = {
     $("pointsBadge").innerHTML=showPoints
       ? '<span class="points-badge"><span class="gem">◆</span> +'+q.points
         +' 寶石點數 <span class="tier">'+esc(q.pointsTier)+'</span></span>' : "";
-    let sub=scene.caption;
+    let sub=heroSceneCaption(scene,correct);
     if(this.pendingBadgeNames.length){
       sub="★ 得到努力徽章："+this.pendingBadgeNames.join("、")+" ★";
       this.pendingBadgeNames=[];
@@ -6948,7 +7038,7 @@ const Game = {
             +GrowthArt.render(this.growthTheme,
                 growthTotal>0?this.growthSteps/growthTotal:0,this.growthSteps)+'</div>'
           : "")
-        +'<div class="scene-card scene-anim-fireworks"><img class="scene-img" src="'+IMG_POOL.p6+'" alt="公主在城堡前慶祝，煙火綻放">'
+        +'<div class="scene-card scene-anim-fireworks">'+heroSceneImg("",heroCharacter().name+"開心慶祝")
         +Feedback.sparkles(10)+'<span class="butterfly" style="left:6%;top:12%"><i></i><i></i></span></div>'
         +'<div class="finish-princess">'+heroCharHtml("finish-char",heroCharacter().name)+"</div>";
       setTimeout(()=>CharFX.play(document.querySelector(".finish-princess .char-card"),"party","你好棒！"),300);
@@ -7057,13 +7147,13 @@ const Game = {
     const result=$("choiceResult");
     const sceneCard=document.querySelector("#finishScene .scene-card");
     if(n===1){
-      if(sceneCard) sceneCard.innerHTML='<img class="scene-img scene-anim-fireworks" src="'+IMG_POOL.p6+'" alt="公主在城堡前慶祝，煙火綻放">'+Feedback.sparkles(12);
+      if(sceneCard) sceneCard.innerHTML=heroSceneImg("fireworks",heroCharacter().name+"放煙火慶祝")+Feedback.sparkles(12);
       Feedback.particles(document.querySelector(".finish-card"),true);
       if(result) result.textContent="煙火慶祝開始啦，你選得真好！";
       if(state.settings.sound) AudioFX.fanfare();
       speak("城堡煙火慶祝開始啦！",200);
     }else if(n===2){
-      if(sceneCard) sceneCard.innerHTML='<img class="scene-img scene-anim-twirl" src="'+IMG_POOL.p7+'" alt="公主開心轉圈，裙擺像花一樣飛揚">'+Feedback.sparkles(10);
+      if(sceneCard) sceneCard.innerHTML=heroSceneImg("twirl",heroCharacter().name+"開心轉圈")+Feedback.sparkles(10);
       if(result) result.textContent="公主轉圈跳舞給你看！";
       if(state.settings.sound) AudioFX.correct(1);
       speak("公主轉圈跳舞給你看！",200);
@@ -7156,8 +7246,7 @@ const Feedback = {
           +(6+(i*37)%86)+'%;top:'+(46+(i*23)%44)+'%;font-size:'+(20+(i%3)*9)
           +'px;animation-delay:'+(i*0.17)+'s">✿</span>').join("")
       : "";
-    return '<div class="scene-card"><img class="scene-img scene-anim-'+scene.anim
-      +'" src="'+scene.img+'" alt="'+esc(scene.alt)+'">'
+    return '<div class="scene-card">'+heroSceneImg(scene.anim,heroCharacter().name)
       + petals
       + this.sparkles(9)
       + '<span class="butterfly" style="left:4%;top:10%"><i></i><i></i></span>'
@@ -7563,6 +7652,69 @@ const Reports = {
   }
 };
 
+
+
+/* ---------------- 家長專區：逐項設定夢想小屋寶石價格 ---------------- */
+const DreamPriceEditor={
+  room:"bedroom",
+  prices(){ if(!state.settings.dreamPrices||typeof state.settings.dreamPrices!=="object") state.settings.dreamPrices={}; return state.settings.dreamPrices; },
+  render(){
+    const roomsBox=$("dpRooms"), table=$("dpTable"); if(!roomsBox||!table) return;
+    if(!DREAM_CATALOG.some(r=>r.id===this.room)) this.room=DREAM_CATALOG[0].id;
+    roomsBox.innerHTML=DREAM_CATALOG.map(r=>'<button type="button" role="tab" data-dproom="'+r.id+'" class="'+(r.id===this.room?"on":"")
+      +'" aria-selected="'+(r.id===this.room)+'">'+esc(r.icon+" "+r.name)+'</button>').join("");
+    const room=DREAM_CATALOG.find(r=>r.id===this.room), P=this.prices();
+    let rows="";
+    room.slots.forEach(s=>{
+      if(s.id==="carspot") return;
+      s.styles.forEach((nm,i)=>{
+        const k=room.id+"."+s.id+"."+i, def=DreamHouse.defaultPrice(room.id,i,s.id), cur=P[k];
+        const tier=DreamHouse.tierOf(DreamHouse.tierIndex(room.id,i,s.id));
+        const label=room.id==="exterior"?"解鎖這一區":nm;
+        rows+='<tr>'+(i===0?'<td class="dp-slot" rowspan="'+s.styles.length+'">'+esc(s.name)+'</td>':"")
+          +'<td><span class="dp-tier">'+esc(tier.icon+" "+tier.name)+'</span> '+esc(label)
+          +(DreamHouse.owns(room.id,s.id,i)?' <span class="dp-owned">✓ 已換到</span>':"")+'</td>'
+          +'<td><input type="number" min="0" max="9999" step="1" inputmode="numeric" data-dpkey="'+k+'" aria-label="'+esc(s.name+" "+label+" 寶石數量")+'"'
+          +' placeholder="'+def+'" value="'+(Number.isInteger(cur)?cur:"")+'" class="'+(Number.isInteger(cur)?"custom":"")+'"></td>'
+          +'<td class="dp-def">預設 💎'+def+'</td></tr>';
+      });
+    });
+    table.innerHTML='<thead><tr><th>家具／區域</th><th>款式</th><th>寶石數量</th><th></th></tr></thead><tbody>'+rows+'</tbody>';
+    const n=Object.keys(P).length;
+    $("dpSummary").textContent=n?("目前共有 "+n+" 項使用自訂價格。"):"目前全部使用預設價格。";
+  },
+  set(k,raw){
+    const P=this.prices(), t=String(raw).trim();
+    if(t===""){ delete P[k]; }
+    else{ const v=Math.round(Number(t)); if(!Number.isFinite(v)) return; P[k]=Math.max(0,Math.min(9999,v)); }
+    saveState();
+  },
+  init(){
+    const roomsBox=$("dpRooms"), table=$("dpTable"); if(!roomsBox||!table) return;
+    roomsBox.addEventListener("click",e=>{ const b=e.target.closest("[data-dproom]"); if(!b) return; this.room=b.dataset.dproom; this.render(); });
+    table.addEventListener("change",e=>{ const inp=e.target.closest("[data-dpkey]"); if(!inp) return;
+      this.set(inp.dataset.dpkey,inp.value); this.render();
+      const again=table.querySelector('[data-dpkey="'+inp.dataset.dpkey+'"]'); if(again) again.focus(); });
+    $("dpBulkBtn").addEventListener("click",()=>{
+      const v=$("dpBulkVal").value; if(String(v).trim()===""){ toast("請先填要設定的寶石數量"); return; }
+      const room=DREAM_CATALOG.find(r=>r.id===this.room);
+      room.slots.forEach(s=>{ if(s.id!=="carspot") s.styles.forEach((_,i)=>this.set(room.id+"."+s.id+"."+i,v)); });
+      this.render(); toast("「"+room.name+"」全部設為 "+Math.max(0,Math.round(Number(v)))+" 顆寶石");
+    });
+    $("dpResetRoom").addEventListener("click",()=>{
+      const P=this.prices(), pre=this.room+".";
+      Object.keys(P).forEach(k=>{ if(k.startsWith(pre)) delete P[k]; });
+      saveState(); this.render(); toast("這個空間已恢復預設價格");
+    });
+    $("dpResetAll").addEventListener("click",()=>{
+      state.settings.dreamPrices={}; saveState(); this.render(); toast("全部恢復預設價格");
+    });
+    $("setPriceMultiplier").addEventListener("change",()=>{
+      const v=parseFloat($("setPriceMultiplier").value);
+      if(Number.isFinite(v)){ state.settings.priceMultiplier=Math.max(0.5,Math.min(2,v)); this.render(); }
+    });
+  }
+};
 
 /* ---------------- 檔案下載（離線檔用 <a download>；網頁版用平台下載） ---------------- */
 let _dlCap;
@@ -8524,6 +8676,7 @@ function fillParentForms(){
   $("setStickerStreakDays").value=s.stickerStreakDays||3;
   $("setStickerValue").value=s.stickerValue==null?100:s.stickerValue;
   $("setPriceMultiplier").value=s.priceMultiplier||1;
+  try{ DreamPriceEditor.render(); }catch(e){}
   $("setAdvMinutes").value=s.advMinutes||30;
   $("setRareDays").value=s.rareDays||3;
   $("setRareMinutes").value=s.rareMinutes||120;
@@ -9753,6 +9906,7 @@ Object.values(SCENE_IMAGES).concat(Object.values(THEME_IMAGES)).forEach(src=>{
 });
 Persistence.init().then(()=>{
   setTimeout(()=>CloudSave.start(),0);
+  try{ DreamPriceEditor.init(); DreamPriceEditor.render(); }catch(e){}
   refreshHome();
   fillParentForms();
   Reports.render();
@@ -9836,6 +9990,8 @@ button{font-family:inherit;cursor:pointer;color:var(--ink)}
 #sceneWrap{flex:none;width:100%;aspect-ratio:16/9;border-radius:24px;overflow:hidden;border:3px solid #fff;position:relative;
  box-shadow:0 10px 30px rgba(90,56,76,.25);background:#ffeef7}
 #sceneWrap svg{width:100%;height:100%;display:block}
+body.fillMode #stage{border-radius:0;box-shadow:none}
+body.fillMode #centerBottom{flex:1 1 auto;align-items:center}
 .slot{cursor:pointer}
 .slot .hit{fill:transparent}
 .slot:hover .ghostBox{stroke:#ff6fab;stroke-width:5}
@@ -11705,12 +11861,15 @@ function ownsStyle(r,sl,i){ if(!EMBED||sl==="carspot") return true; return owned
 function ownsAny(r,sl){ if(!EMBED||sl==="carspot") return true; return ownedStyles(r,sl).length>0; }
 function tierOf(i){ return WALLET.tiers[Math.min(i,WALLET.tiers.length-1)]; }
 function tierIdx(r,i,sl){ return (r==="exterior"&&sl&&EXT_TIER[sl]!=null)?EXT_TIER[sl]:i; }
-function priceOf(r,i,sl){ return Math.max(1,Math.round(tierOf(tierIdx(r,i,sl)).price*(WALLET.roomMult[r]||1)*(WALLET.mult||1))); }
+function priceOf(r,i,sl){
+  if(sl&&WALLET.prices){ const v=WALLET.prices[r+"."+sl+"."+i]; if(Number.isFinite(v)) return v; }
+  return Math.max(1,Math.round(tierOf(tierIdx(r,i,sl)).price*(WALLET.roomMult[r]||1)*(WALLET.mult||1))); }
 function applyWallet(w){
   if(!w||typeof w!=="object") return;
   if(Number.isFinite(w.gems)) WALLET.gems=w.gems;
   if(w.owned&&typeof w.owned==="object") WALLET.owned=w.owned;
   if(Number.isFinite(w.mult)) WALLET.mult=w.mult;
+  if(w.prices&&typeof w.prices==="object") WALLET.prices=w.prices;
   if(Array.isArray(w.tiers)&&w.tiers.length) WALLET.tiers=w.tiers;
   if(w.roomMult) WALLET.roomMult=w.roomMult;
   if(Array.isArray(w.levelTable)) WALLET.levelTable=w.levelTable;
@@ -11777,7 +11936,7 @@ function openGemInfo(){
   $("infoBack").addEventListener("click",goBack);
 }
 function tierTagHTML(i){ const t=tierOf(i); return `<span class="tierTag tier-${t.id}">${t.icon} ${t.name}</span>`; }
-function priceTagHTML(r,i){ const p=priceOf(r,i); return `<span class="priceTag ${WALLET.gems<p?"poor":""}">💎 ${p}</span>`; }
+function priceTagHTML(r,i,sl){ const p=priceOf(r,i,sl); return `<span class="priceTag ${WALLET.gems<p?"poor":""}">💎 ${p}</span>`; }
 let selected={room:"bedroom",slot:"bed"};
 let undoStack=[], justInstalled=null, customizeCount=0, giftReady=false;
 let kb={zone:"B",idx:0,visible:false};
@@ -11955,7 +12114,7 @@ function renderPanel(){
       ${btn}
       <div class="lockedPreview" ${room.id==="exterior"?'style="display:none"':""}>
         <div class="secTitle">🔒 款式與寶石價格（得到後可再換）</div>
-        <div class="styleGrid">${def.styles.map((nm,i)=>`<div class="styleCard">${EMBED?tierTagHTML(i):""}${previewSVG(def,i,ss.color,ss.acc)}<div class="nm">${esc(nm)}</div>${EMBED?priceTagHTML(room.id,i):""}</div>`).join("")}</div>
+        <div class="styleGrid">${def.styles.map((nm,i)=>`<div class="styleCard">${EMBED?tierTagHTML(i):""}${previewSVG(def,i,ss.color,ss.acc)}<div class="nm">${esc(nm)}</div>${EMBED?priceTagHTML(room.id,i,def.id):""}</div>`).join("")}</div>
         <div class="secTitle">🔒 選擇顏色（6 種）</div>
         <div class="colorRow">${COLOR_ORDER.map(c=>`<span class="colorDot" style="background:${COLORS[c].main};display:inline-block"></span>`).join("")}</div>
       </div></div>`;
@@ -11969,7 +12128,7 @@ function renderPanel(){
     <div class="styleGrid">${def.styles.map((nm,i)=>{
       const own=ownsStyle(room.id,def.id,i);
       return own?`<button class="styleCard ${ss.style===i?"active":""}" data-style="${i}" data-kb>${EMBED?tierTagHTML(i):""}${previewSVG(def,i,ss.color,ss.acc)}<div class="nm">${esc(nm)}</div>${EMBED?'<span class="priceTag">✓ 已擁有</span>':""}</button>`
-        :`<button class="styleCard lockedStyle" data-buystyle="${i}" data-kb>${tierTagHTML(i)}${previewSVG(def,i,ss.color,ss.acc)}<div class="nm">🔒 ${esc(nm)}</div>${priceTagHTML(room.id,i)}</button>`;
+        :`<button class="styleCard lockedStyle" data-buystyle="${i}" data-kb>${tierTagHTML(i)}${previewSVG(def,i,ss.color,ss.acc)}<div class="nm">🔒 ${esc(nm)}</div>${priceTagHTML(room.id,i,def.id)}</button>`;
     }).join("")}</div>
     <div class="secTitle">🎨 選擇顏色（6 種）</div>
     <div class="colorRow">${COLOR_ORDER.map(c=>
@@ -12174,7 +12333,7 @@ function buyFurniture(roomId,slotId){
 }
 /* 用寶石換其他款式（進階／稀有／傳說），換到就直接換上 */
 function openBuyStyle(roomId,slotId,i){
-  const def=slotDef(roomId,slotId), ss=slotState(roomId,slotId), t=tierOf(i), p=priceOf(roomId,i);
+  const def=slotDef(roomId,slotId), ss=slotState(roomId,slotId), t=tierOf(i), p=priceOf(roomId,i,slotId);
   if(WALLET.gems<p){ showNeed(p-WALLET.gems); return; }
   openModal(`<h2>${t.icon} ${t.name}款式：「${esc(def.styles[i])}」</h2>
     <div style="height:170px;display:flex;justify-content:center">${previewSVG(def,i,ss.color,ss.acc,166)}</div>
@@ -12661,8 +12820,14 @@ $("quickGift").addEventListener("click",()=>EMBED?goBack():openGiftBox());
 $("quickPhoto").addEventListener("click",openPhoto);
 $("quickUndo").addEventListener("click",doUndo);
 function fitStage(){
-  const scale=Math.min(window.innerWidth/1600,window.innerHeight/900);
-  $("scaleWrap").style.transform=`translate(-50%,-50%) scale(${scale})`;
+  const w=window.innerWidth||1600, h=window.innerHeight||900, a=w/h;
+  /* 比 16:9 方的螢幕（平板）：畫面加高到剛好填滿；更寬的螢幕維持 16:9 */
+  const W=1600, H=(a<16/9)?Math.min(1500,Math.round(W/a)):900;
+  const sw=$("scaleWrap"), st=$("stage");
+  sw.style.width=W+"px"; sw.style.height=H+"px"; st.style.width=W+"px"; st.style.height=H+"px";
+  const scale=Math.min(w/W,h/H);
+  sw.style.transform=`translate(-50%,-50%) scale(${scale})`;
+  document.body.classList.toggle("fillMode",Math.abs(w/W-h/H)/scale<0.02);
 }
 window.addEventListener("resize",fitStage);
 (function init(){
