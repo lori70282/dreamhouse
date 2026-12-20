@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.1</title>
+<title>公主視界大冒險 V5.2</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1793,6 +1793,33 @@ body.v5q-on .v5hud{display:none}
 .v5split{display:block;font-size:12px;color:#8a6a7e}
 .v5cute{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
 .v5av-bg .v5bg{opacity:.55}
+
+/* ---------- V5.2 丟精靈快問快答（小視窗，不蓋住整個畫面） ---------- */
+.v5t{position:fixed;inset:0;z-index:2147480001;display:flex;align-items:center;justify-content:center;background:rgba(40,24,60,.22);
+  font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif;color:#4a2e40;-webkit-tap-highlight-color:transparent}
+.v5t[hidden]{display:none}
+.v5t-box{background:rgba(255,250,253,.97);border-radius:26px;border:4px solid #ffd9ec;box-shadow:0 14px 40px rgba(40,20,60,.35);padding:10px 16px 12px;
+  display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;max-width:96vw;animation:v5in .15s ease-out}
+.v5t-head{flex-basis:100%;display:flex;align-items:baseline;gap:12px;justify-content:center}
+.v5t-side{display:flex;flex-direction:column;align-items:center;gap:10px}
+.v5t-head b{font-size:clamp(18px,2.2vw,26px);color:#c2437a}
+.v5t-head small{font-size:clamp(14px,1.6vw,18px);color:#8a6a7e;font-weight:700}
+.v5t-head em{font-style:normal;color:#2f9a4a}
+.v5t-card{position:relative;width:min(38vw,44vh,360px);height:min(38vw,44vh,360px);background:#fff;border-radius:20px;box-shadow:inset 0 0 0 3px #eee0ea;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.v5t-ans{display:flex;align-items:center;justify-content:center}
+.v5cross.sm{grid-template-columns:repeat(3,clamp(58px,9vh,86px));grid-template-rows:repeat(3,clamp(58px,9vh,86px));gap:8px}
+.v5cross.sm .v5ab{font-size:clamp(28px,4.4vh,44px);border-radius:18px}
+.v5a4.sm{grid-template-columns:repeat(2,clamp(72px,11vh,104px));gap:10px}
+.v5a4.sm .v5ab{height:clamp(72px,11vh,104px)}
+.v5a4.sm .v5ab.dg b{font-size:clamp(36px,6vh,60px)}
+.v5t-help{justify-self:center;font-size:15px;padding:8px 14px}
+.v5t-fb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.88);animation:v5in .12s ease-out}
+.v5t-fb[hidden]{display:none}
+.v5t-fb b{font-size:clamp(26px,4vw,42px);color:#2f9a4a}
+.v5t-fb.no b{color:#7a6a9a}
+.v5t-fb small{font-size:clamp(16px,2vw,22px);font-weight:800;color:#6b4a5e}
+body.v5t-on .v5hud{display:none}
+@media (max-aspect-ratio:1/1){ .v5t-box{flex-direction:column} .v5t-card{width:min(70vw,36vh);height:min(70vw,36vh)} }
 
 </style>
 </head>
@@ -20288,9 +20315,9 @@ function start(host, opts){
     }else if(o.k==="mush"){
       if(prog.done[o.id]) return;
       const m = makeMush(o.type, o.col); m.position.copy(p); S.add(m);
-      const hp = Math.round((prog.mush[o.id]!=null ? prog.mush[o.id] : (o.calm||6)*4*DF));
+      const hp = Math.round((prog.mush[o.id]!=null ? prog.mush[o.id] : (o.calm||6)*4*DF*HPX));
       const sc = {glow:.95,dew:.9,umbrella:1,bouncy:.92,bubble:.85,gummy:.95,shy:.8,sleepy:1.1,chubby:1.5,king:2.25}[o.type]||1;
-      ents.push({id:o.id, k:"mush", o, type:o.type, m, pos:m.position, home0:p.clone(), hp, max:Math.max(hp,(o.calm||6)*4*DF), workers:[], rad:.75*sc, sc, goal:!!o.goal,
+      ents.push({id:o.id, k:"mush", o, type:o.type, m, pos:m.position, home0:p.clone(), hp, max:Math.max(hp,(o.calm||6)*4*DF*HPX), workers:[], rad:.75*sc, sc, goal:!!o.goal,
         float:o.type==="bubble", needs:o.type==="bubble"?"yellow":null, wander:r()*6, shake:3+r()*2, hop:0, bonkCd:0, dir:r()*6, calm:false, vy:0});
     }else if(o.k==="boss"){
       if(prog.done[o.id]) return;
@@ -20299,7 +20326,7 @@ function start(host, opts){
       if(opts.world===3){ addHermitShell(m); }
       if(st.needs==="purple") shellDome(m, true); if(st.needs==="white") sporeAura(m, true);
       const sc = {chubby:1.5, king:2.25}[o.type]||1.5;
-      ents.push({id:o.id, k:"mush", boss:true, o, type:o.type, m, pos:m.position, home0:p.clone(), stage:stg, hp:prog.mush[o.id]!=null?prog.mush[o.id]:st.calm*4*(st.needs?(opts.diff||1):DF), max:st.calm*4*(st.needs?(opts.diff||1):DF), df:DF, df0:(opts.diff||1),
+      ents.push({id:o.id, k:"mush", boss:true, o, type:o.type, m, pos:m.position, home0:p.clone(), stage:stg, hp:prog.mush[o.id]!=null?prog.mush[o.id]:st.calm*4*(st.needs?(opts.diff||1):DF)*HPB, max:st.calm*4*(st.needs?(opts.diff||1):DF)*HPB, df:DF, df0:(opts.diff||1),
         workers:[], rad:.75*sc, sc, goal:true, float:!!st.float, needs:st.needs||null, wander:0, shake:4, hop:0, bonkCd:0, dir:0, calm:false, vy:0});
     }else if(o.k==="bud"){
       const m = makeBud(o.c); m.position.copy(p); S.add(m);
@@ -20616,6 +20643,15 @@ function action(){
     if(!g.noTgtT || g.t-g.noTgtT>3){ g.noTgtT = g.t; tip(g.fullNear ? "這個已經有很多精靈在搬了！去找別的東西吧" : "前面沒有要幫忙的東西，走近一點再丟喔", 2.5); }
     SFX.nope(); g.cursor.scale.setScalar(1.35); return;
   }
+  if(g.opts.onThrowQ){
+    if(g.qBusy) return;
+    g.qBusy = true; g.keys.space = false; g.touchThrow = false;
+    const tg = g.aim && g.aim.e;
+    const ok = g.opts.onThrowQ(tg, (n)=>{ g.qBusy = false; if(G!==g || g.ended) return;
+      throwOne(); if(n>1) setTimeout(()=>{ if(G===g && !g.ended && !g.paused) throwOne(); }, 200); });
+    if(ok!==false) return;
+    g.qBusy = false;
+  }
   throwOne();
 }
 function activeN(){ return G.sprites.filter(s=>s.state!=="lost").length; }
@@ -20662,7 +20698,7 @@ function throwOne(){
   s.pos.copy(from);
   const high = s.c==="yellow" ? 4.2 : s.c==="purple" ? 1.7 : 2.6;
   const dur = .55 + d2(from,to)*.025;
-  s.fly = {from, to, t:0, dur, high, tgt:tgt && tgt.e};
+  s.fly = {from, to, t:0, dur, high, tgt:tgt && tgt.e}; s.thrown = true;
   s.state = "fly"; s.task = null;
   setFace(s.m.userData.face, "happy");
   SFX.throw();
@@ -20752,7 +20788,7 @@ function step(dt){
   if(L.moving && ud.lvl>=2 && Math.random() < dt*9) spark(V(L.pos.x+(Math.random()-.5)*.5, .15, L.pos.z+(Math.random()-.5)*.5), ud.lvl>=10 ? [0xff8a8a,0xffd36e,0x8fe08a,0x7fc8ff,0xc39bff][Math.floor(Math.random()*5)] : 0xffd6ea);
 
   /* 長按空白鍵：連續丟 */
-  if(g.keys.space || g.touchThrow){ g.throwHold -= dt; if(g.throwHold<=0){ g.throwHold = .22; if(!g.sprouts.some(s=>d2(s.pos,L.pos)<1.9)) throwOne(); } }
+  if((g.keys.space || g.touchThrow) && !g.opts.onThrowQ){ g.throwHold -= dt; if(g.throwHold<=0){ g.throwHold = .22; if(!g.sprouts.some(s=>d2(s.pos,L.pos)<1.9)) throwOne(); } }
 
   aim(dt);
   guide(dt);
@@ -21257,6 +21293,7 @@ function updSprite(s, dt, fw){
 }
 function land(s, tgt){
   const g = G;
+  const thrownNow = !!s.thrown; s.thrown = false;
   SFX.land();
   /* 紫精靈很重：落地有一圈塵土、畫面輕輕一震 */
   if(s.c==="purple"){ puff(V(s.pos.x,.05,s.pos.z), .9); g.shake = Math.max(g.shake||0, .12); s.squash = .6; }
@@ -21282,6 +21319,7 @@ function land(s, tgt){
   if(e.k==="mush"){
     if(need && s.c!==need){ bounceOff(s, e); hintOnce("float"+e.id, e.float ? MUSHN[e.type]+"飄在空中，要丟黃精靈才打得到！" : "要"+CN[need]+"精靈才行！"); return; }
     attach(s, e, "hit");
+    if(thrownNow && !e.calm && e.hp>0){ e.hp -= e.max*.1*(ATK[s.c]||1)*(g.opts.atkMul||1); e.squish = .3; burst(V(e.pos.x,1.2*(e.sc||1),e.pos.z), COL[s.c], 6); if(e.hp<=0){ calmMush(e); return; } }
     if(s.c==="purple") pound(s, e);
     if(g.tutor>=0 && !g.mushTip){ g.mushTip = 1; tip("精靈在敲淘氣菇！多丟幾隻，它就會變乖", 4); }
   }else if(e.k==="gate"){
@@ -21499,7 +21537,7 @@ function calmMush(e){
     const st = e.o.stages; e.stage++;
     g.prog.mush[e.id+"_s"] = e.stage;
     if(e.stage < st.length){
-      const ns = st[e.stage]; e.hp = e.max = ns.calm*4*(ns.needs ? (e.df0||1) : (e.df||1)); e.float = !!ns.float; e.needs = ns.needs||null;
+      const ns = st[e.stage]; e.hp = e.max = ns.calm*4*(ns.needs ? (e.df0||1) : (e.df||1))*HPB; e.float = !!ns.float; e.needs = ns.needs||null;
       e.workers.slice().forEach(s=>{ release(s); bounceOff(s, e); }); e.workers.length = 0;
       const t = ns.float ? MUSHN[e.type]+"飄起來了！要丟黃精靈" : ns.needs==="blue" ? MUSHN[e.type]+"全身濕答答，噴水好冰！這次要藍精靈" : ns.needs==="purple" ? MUSHN[e.type]+"縮進硬硬的貝殼裡了！要丟紫精靈重重壓" : ns.needs==="white" ? MUSHN[e.type]+"噴出孢子雲了！哈啾～這次要白精靈" : MUSHN[e.type]+"又生氣了！"+(ns.needs?"這次要"+CN[ns.needs]+"精靈":"");
       tip(t, 5); g.opts.say && g.opts.say(t); SFX.bonk();
@@ -21946,17 +21984,18 @@ function newThings(g){
 }
 function bigText(t, sub){ bigShow('<b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')); }
 const ATK = {red:2, purple:1.6, yellow:1.3, blue:1.15, white:1};
+const HPX = 2.2, HPB = 1.4; /* V5.2：淘氣菇血量 ×2.2、大王 ×1.4 */
 const ATKS = {red:5, purple:4, yellow:3, blue:2, white:1};
 /* V5.1：精靈自動出擊。公主走近淘氣菇，跟著的精靈會自己衝過去敲（攻擊力高的先上），丟精靈還是可以更快 */
 function autoAtk(dt){
   const g = G; if(!g || g.intro>0 || g.ended || (g.tutor>=0 && g.tutor<5)) return;
   const L = g.leader;
-  g.aaT = (g.aaT||0) - dt; if(g.aaT>0) return; g.aaT = .75;
+  g.aaT = (g.aaT||0) - dt; if(g.aaT>0) return; g.aaT = 1.4;
   const fol = g.sprites.filter(s=>s.state==="follow" && !s.fresh); if(fol.length<2) return;
   const tgt = g.ents.filter(e=>e.k==="mush" && !e.calm && !e.done && e.hp>0 && e.m && e.m.visible!==false && !e.sleep && d2(e.pos,L.pos)<6.5).sort((a,b)=>d2(a.pos,L.pos)-d2(b.pos,L.pos))[0];
   if(!tgt) return;
   const busy = g.sprites.filter(s=>(s.state==="work" && s.task && s.task.e===tgt) || (s.state==="fly" && s.fly && s.fly.tgt===tgt)).length;
-  if(busy >= Math.max(3, Math.ceil((fol.length+busy)*.7))) return;
+  if(busy >= 2) return;
   const pool = fol.filter(s=>!tgt.needs || s.c===tgt.needs); if(!pool.length) return;
   pool.sort((a,b)=>(ATK[b.c]||1)-(ATK[a.c]||1) || d2(a.pos,tgt.pos)-d2(b.pos,tgt.pos));
   const s = pool[0];
@@ -21964,7 +22003,7 @@ function autoAtk(dt){
   const a = Math.random()*Math.PI*2, rr = (tgt.rad||.6)*.6, to = V(tgt.pos.x+Math.sin(a)*rr, 0, tgt.pos.z+Math.cos(a)*rr);
   const from = V(s.pos.x, .3, s.pos.z); s.pos.copy(from);
   s.fly = {from, to, t:0, dur:.45+d2(from,to)*.05, high:1.3, tgt}; s.state = "fly"; s.task = null; setFace(s.m.userData.face, "happy");
-  if(!g.aaTold){ g.aaTold = 1; tip("精靈看到淘氣菇會自己衝上去敲！紅色攻擊力最強", 3.5); }
+  if(!g.aaTold){ g.aaTold = 1; tip("精靈會自己衝上去幫忙敲！答對題目丟精靈，一次丟兩隻更快", 3.5); }
   updSquad();
 }
 function updSquad(){
@@ -22671,7 +22710,7 @@ const VSC = [
   {img:"prac", t:"冒險的時候，讓淘氣菇變乖、打開機關、把寶物搬回家，都會跳出眼力題。看清楚開口朝哪裡，按一樣的方向。答對一題，種子就升一級，越亮的種子能換越漂亮的公主衣服！", hl:[], keys:["方向鍵 回答","H 看不清楚"]},
   {img:"field0", t:"選好關卡就直接到森林冒險！用方向鍵帶著公主走路，精靈們會跟在後面。", hl:[[50,55,10,22]], keys:["方向鍵 走路"]},
   {img:"field0", t:"上面的太陽條是冒險時間，時間到就要回家。左上角寫著這一關的目標，右上角的小地圖看得到所有目標在哪裡。", hl:[[61,3,27,4],[19,3,37,5],[92,16,15,20]]},
-  {img:"aim", t:"走到寶物旁邊，按空白鍵，把精靈丟過去。按住空白鍵可以一直丟。", hl:[[79,54,9,14],[95,73,8,12]], keys:["空白鍵 丟精靈"]},
+  {img:"aim", t:"走到寶物旁邊，按空白鍵，先看清楚題目再丟精靈。答對一次丟兩隻，答錯丟一隻。", hl:[[79,54,9,14],[95,73,8,12]], keys:["空白鍵 丟精靈"]},
   {img:"carry2", t:"精靈們會一起把寶物搬回花苞屋。搬回家的寶物會收進收藏冊，還會換成花蜜。", hl:[[40,57,12,16]]},
   {img:"mush", t:"淘氣菇在搗蛋！把精靈丟過去敲敲它，讓它變乖，就會得到蘑菇粉。", hl:[[67,53,10,16]], keys:["空白鍵 丟精靈"]},
   {img:"king", t:"這是蘑菇大王！它很大、很有力氣，下面的長條是它還要被敲幾下。", hl:[[50,50,14,24],[50,90,42,6]]},
@@ -23742,7 +23781,7 @@ function rAction(arg){
     say:(t)=>say(t, 0),
     onPluck:()=>questProg("pluck",1), onCalm:()=>questProg("calm",1), onCarry:()=>questProg("carry",1),
     onClear:()=>{},
-    onLoot:(i)=>{ if(window.PV5) PV5.onLoot(i); }, onEngage:(e)=>window.PV5 ? PV5.onEngage(e) : false,
+    onLoot:(i)=>{ if(window.PV5) PV5.onLoot(i); }, onThrowQ:(e,cb)=>window.PV5 ? PV5.throwQ(e,cb) : false, onEngage:(e)=>window.PV5 ? PV5.onEngage(e) : false,
     onEnd:(res)=>{ if(window.PV5 && PV5.pending()) PV5.drain(()=>fieldEnd(res)); else fieldEnd(res); }});
 }
 const BADGES = [
@@ -24347,7 +24386,7 @@ const V4 = ()=>window.V4;
 
 /* ---------------- 家長設定 ---------------- */
 const LS = "pv-v5-settings";
-const DEF = {adaptive:true, minLv:1, maxLv:25, start:0, strike:true, maxQ:4, price:1, starQ:true};
+const DEF = {adaptive:true, minLv:1, maxLv:25, start:0, strike:true, maxQ:4, price:1, starQ:true, throwQ:true};
 let PS = Object.assign({}, DEF);
 try{ Object.assign(PS, JSON.parse(localStorage.getItem(LS)||"{}")); }catch(e){}
 function saveSet(){ try{ localStorage.setItem(LS, JSON.stringify(PS)); }catch(e){} }
@@ -24724,6 +24763,7 @@ function endStrike(ok){
 }
 function next(){
   if(Q.open) return;
+  if(TQ.open){ Q.pend = 1; later(()=>{ Q.pend = 0; next(); }, 400); return; }
   const job = Q.queue.shift();
   if(!job){ resumeField(); if(Q.drainCb){ const c = Q.drainCb; Q.drainCb = null; c(); } return; }
   if(job.kind==="strike" && (!job.e || job.e.calm || job.e.done || job.e.hp<=0 || !fieldG())) return next();
@@ -24733,6 +24773,76 @@ function next(){
   else ask(lvFor(3));
 }
 function enqueue(job, delay){ Q.queue.push(job); if(!Q.open && !Q.pend){ Q.pend = 1; later(()=>{ Q.pend = 0; next(); }, delay==null?650:delay); } }
+
+/* ---------------- V5.2 丟精靈快問快答：每按一次丟，先答一題；答對丟 2 隻、答錯丟 1 隻 ---------------- */
+const TQ = {open:false, cb:null, q:null, lock:false, e:null};
+function buildT(){
+  if(g("v5t")) return;
+  const el = document.createElement("div"); el.id = "v5t"; el.className = "v5t"; el.hidden = true;
+  el.innerHTML = '<div class="v5t-box"><div class="v5t-head"><b id="v5tTitle">看清楚再丟！</b><small>答對丟 <em>2 隻</em>・答錯丟 1 隻</small></div>'
+    +'<div class="v5t-card" id="v5tCard"><div class="v5q-opt" id="v5tOpt"></div><div class="v5t-fb" id="v5tFb" hidden></div></div>'
+    +'<div class="v5t-side"><div class="v5t-ans" id="v5tAns"></div><button type="button" class="v5q-help v5t-help" id="v5tHelp">🔍 看不清楚<small>H</small></button></div></div>';
+  document.body.appendChild(el);
+  g("v5tHelp").onclick = ()=>tHelp();
+}
+function throwQ(e, cb){
+  if(!PS.throwQ || !RUN || Q.open || TQ.open) return false;
+  buildT(); injectCSS();
+  TQ.open = true; TQ.cb = cb; TQ.e = e; TQ.lock = false;
+  pauseField();
+  const el = g("v5t"); el.hidden = false; document.body.classList.add("v5t-on");
+  const q = makeQ(qType()); q.lv = clamp(Math.round(curL()), 1, 25); q.t0 = performance.now(); q.target = 0;
+  const card = g("v5tCard"), cw = card ? Math.min(card.clientWidth||300, card.clientHeight||300) : 300;
+  while(sizePx(q.lv) > Math.max(50, cw*.8) && q.lv<25) q.lv++;
+  q.px = sizePx(q.lv); TQ.q = q;
+  g("v5tOpt").innerHTML = optoHTML(q, q.px); g("v5tFb").hidden = true; g("v5tHelp").disabled = false;
+  const A = g("v5tAns");
+  if(q.type==="lea") A.innerHTML = '<div class="v5a4 sm">'+LEA.map(s=>'<button type="button" class="v5ab" data-a="'+s.id+'">'+Optotype.lea(s.id, 44)+'<small>'+s.k+'</small></button>').join("")+'</div>';
+  else if(q.type==="digit") A.innerHTML = '<div class="v5a4 sm">'+q.choices.map(d=>'<button type="button" class="v5ab dg" data-a="'+d+'"><b>'+d+'</b></button>').join("")+'</div>';
+  else A.innerHTML = '<div class="v5cross sm"><span></span><button type="button" class="v5ab ar" data-a="up">↑</button><span></span><button type="button" class="v5ab ar" data-a="left">←</button><span></span><button type="button" class="v5ab ar" data-a="right">→</button><span></span><button type="button" class="v5ab ar" data-a="down">↓</button><span></span></div>';
+  A.querySelectorAll("[data-a]").forEach(b=>b.onclick = ()=>tAnswer(b.dataset.a));
+  if(!RUN.tqSaid){ RUN.tqSaid = 1; say("看清楚再丟！答對了一次丟兩隻精靈", 80); }
+  return true;
+}
+function tHelp(){
+  const q = TQ.q; if(!q || TQ.lock || q.helped) return;
+  q.helped = true; const px = Math.min(sizePx(Math.max(1, q.lv-3)), q.px*2.4);
+  g("v5tOpt").innerHTML = optoHTML(q, px); g("v5tHelp").disabled = true;
+  const S0 = S(); const d = S0.eye.days[today()] = S0.eye.days[today()] || {n:0, ok:0, lv:0, best:0, help:0}; d.help++;
+}
+function tAnswer(v){
+  const q = TQ.q; if(!q || TQ.lock) return;
+  if(performance.now()-q.t0 < 250) return;
+  TQ.lock = true;
+  const ok = String(v)===String(q.ans);
+  record(q, ok, performance.now()-q.t0);
+  if(RUN){ RUN.tq = (RUN.tq||0)+1; if(ok) RUN.tqOk = (RUN.tqOk||0)+1; }
+  document.querySelectorAll("#v5tAns [data-a]").forEach(b=>{ if(b.dataset.a===String(v)) b.classList.add(ok?"good":"bad"); if(!ok && b.dataset.a===String(q.ans)) b.classList.add("show"); });
+  const F = g("v5tFb"); F.hidden = false; F.className = "v5t-fb "+(ok?"ok":"no");
+  F.innerHTML = ok ? '<b>答對！</b><small>丟出 2 隻</small>' : '<b>是「'+esc(ansName(q))+'」</b><small>丟出 1 隻</small>';
+  sfx(ok?"tw":"no");
+  const e = TQ.e;
+  setTimeout(()=>{
+    const el = g("v5t"); if(el) el.hidden = true; document.body.classList.remove("v5t-on");
+    TQ.open = false; TQ.q = null;
+    resumeField();
+    /* 第一次丟向這隻淘氣菇又答對：順便發射魔法一擊 */
+    if(e && e.k==="mush" && !e.calm && !e.mini){ const key = e.boss ? "s"+(e.stage||0) : "s";
+      if(e.v5q!==key){ e.v5q = key; if(ok && PS.strike) try{ V4Field.magic && V4Field.magic(e, e.boss ? .3 : .55); }catch(x){} } }
+    const cb = TQ.cb; TQ.cb = null; if(cb) cb(ok?2:1);
+    if(Q.queue.length && !Q.open && !Q.pend){ Q.pend = 1; later(()=>{ Q.pend = 0; next(); }, 300); }
+  }, ok ? 420 : 800);
+}
+function tKey(e){
+  if(e.type==="keyup" || e.repeat) return true;
+  const q = TQ.q, k = e.key; if(!q || TQ.lock) return true;
+  if(k==="h"||k==="H"||k==="Backspace"){ tHelp(); return true; }
+  if(q.type==="lea"){ const i = "1234".indexOf(k); if(i>=0) tAnswer(LEA[i].id); return true; }
+  if(q.type==="digit"){ if(/^[0-9]$/.test(k)) tAnswer(k); return true; }
+  const m = {ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
+  if(m[k]) tAnswer(m[k]);
+  return true;
+}
 
 /* 掉落：來源決定最高能到幾級、給幾顆 */
 const SRC = {
@@ -24768,22 +24878,25 @@ function onEngage(e){
 /* ---------------- 冒險流程 ---------------- */
 function runStart(lv, type){
   Q.queue.length = 0; Q.timers.forEach(clearTimeout); Q.timers = []; Q.pend = 0; Q.drainCb = null; if(Q.open) closeOverlay();
-  RUN = {lv:lv.id, world:lv.world||1, type:TYPE_OK[type]||"e", got:[0,0,0,0,0,0], q:0, ok:0, gold:false};
+  if(TQ.open){ const el = g("v5t"); if(el) el.hidden = true; document.body.classList.remove("v5t-on"); TQ.open = false; TQ.cb = null; }
+  RUN = {lv:lv.id, world:lv.world||1, type:TYPE_OK[type]||"e", got:[0,0,0,0,0,0], q:0, ok:0, gold:false, tq:0, tqOk:0};
   S(); save();
 }
-function pending(){ return Q.open || Q.queue.length>0 || !!Q.pend; }
+function pending(){ return Q.open || TQ.open || Q.queue.length>0 || !!Q.pend; }
 function drain(cb){ Q.drainCb = cb; if(!Q.open && !Q.pend) next(); }
 function seedsRow(arr, sz){ let h = ""; for(let t=5;t>=1;t--) if(arr[t]) h += '<span class="v5sr">'+D5.seedSVG(t, sz||26)+'<b>×'+arr[t]+'</b></span>'; return h; }
 function runEnd(lines, lv){
   const s = S(); if(!s || !RUN) return;
   const tot = RUN.got.reduce((a,b)=>a+b,0);
-  if(tot) lines.push({icon:'<span class="v5ln">'+seedsRow(RUN.got, 22)+'</span>', t:"這次得到星光種子 "+tot+" 顆（答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題）→ 去公主衣帽間換衣服！"});
+  if(!tot && RUN.q) lines.push({icon:'<span class="v5crownic">👀</span>', t:"這次答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題！"});
+  if(tot) lines.push({icon:'<span class="v5ln">'+seedsRow(RUN.got, 22)+'</span>', t:"這次得到星光種子 "+tot+" 顆（答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題"+(RUN.tq?"，其中丟精靈題 "+RUN.tq+" 題":"")+"）→ 去公主衣帽間換衣服！"});
   if(RUN.gold && lv && !s.crowns[lv.id]){ s.crowns[lv.id] = today(); lines.push({icon:'<span class="v5crownic">👑</span>', t:"這一關拿到金色種子，得到金種子皇冠！"}); }
   RUN = null; save();
 }
 
 /* ---------------- 鍵盤 ---------------- */
 function key(e){
+  if(TQ.open) return tKey(e);
   const el = g("v5q");
   if(el && !el.hidden){
     if(e.type==="keyup" || e.repeat) return true;
@@ -24799,7 +24912,7 @@ function key(e){
   }
   return false;
 }
-function isOpen(){ return !!(g("v5q") && !g("v5q").hidden); }
+function isOpen(){ return !!(g("v5q") && !g("v5q").hidden) || TQ.open; }
 
 /* ---------------- 冒險畫面上的大頭貼＋這趟種子 ---------------- */
 function hudUpd(){
@@ -24978,6 +25091,7 @@ function parent(d){
     +'<label><input type="checkbox" id="v5pAd"'+(PS.adaptive?" checked":"")+'> 自動調整眼力等級（目前 <b>'+curL().toFixed(1)+'</b> 級）</label>'
     +'<label>等級範圍<input type="number" id="v5pMin" min="1" max="25" value="'+PS.minLv+'" style="width:4em"> ～ <input type="number" id="v5pMax" min="1" max="25" value="'+PS.maxLv+'" style="width:4em"></label>'
     +'<label><input type="checkbox" id="v5pStrike"'+(PS.strike?" checked":"")+'> 魔法一擊（第一次丟向淘氣菇時出一題）</label>'
+    +'<label><input type="checkbox" id="v5pThrowQ"'+(PS.throwQ?" checked":"")+'> 每次丟精靈都先答一題（答對丟 2 隻、答錯丟 1 隻）</label>'
     +'<label><input type="checkbox" id="v5pStarQ"'+(PS.starQ?" checked":"")+'> 撿到小星星也出題</label>'
     +'<label>每次鑑定最多升幾級<select id="v5pMaxQ">'+[2,3,4].map(v=>'<option value="'+v+'"'+(v===PS.maxQ?" selected":"")+'>'+v+' 級（最多 '+v+' 題答對）</option>').join("")+'</select></label>'
     +'<label>衣服價格倍率<select id="v5pPrice">'+[[0.5,"一半（較快收集完）"],[0.75,"便宜一點"],[1,"標準（每天約 20 分鐘，約半年收集完）"],[1.5,"1.5 倍（更久）"]].map(v=>'<option value="'+v[0]+'"'+(v[0]==PS.price?" selected":"")+'>'+v[1]+'</option>').join("")+'</select></label>'
@@ -24991,7 +25105,7 @@ function parent(d){
   g("v5pSave").onclick = ()=>{
     const v = id=>parseInt(g(id).value,10);
     PS.start = clamp(v("v5pStart")||0, 0, 25); PS.adaptive = g("v5pAd").checked; PS.minLv = clamp(v("v5pMin")||1,1,25); PS.maxLv = clamp(v("v5pMax")||25, PS.minLv, 25);
-    PS.strike = g("v5pStrike").checked; PS.starQ = g("v5pStarQ").checked; PS.maxQ = +g("v5pMaxQ").value; PS.price = +g("v5pPrice").value;
+    PS.strike = g("v5pStrike").checked; PS.throwQ = g("v5pThrowQ").checked; PS.starQ = g("v5pStarQ").checked; PS.maxQ = +g("v5pMaxQ").value; PS.price = +g("v5pPrice").value;
     saveSet(); parent(d); note("V5 設定已儲存");
   };
   g("v5pResetL").onclick = ()=>{ s.eye.L = null; save(); parent(d); note("眼力等級已回到起始等級"); };
@@ -25000,7 +25114,7 @@ function parent(d){
 
 function boot(){ buildOverlay(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-return {after, rDress, avatar, look3d, onLoot, onEngage, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
+return {after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
 })();
 window.PV5 = PV5;
 
