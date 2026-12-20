@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.2</title>
+<title>公主視界大冒險 V5.3</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -14041,6 +14041,16 @@ body.v4-open{overflow:hidden}
 .v4 .team{max-width:860px;margin:auto;display:flex;flex-direction:column;gap:10px}
 .v4 .trow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 14px;box-shadow:0 2px 8px rgba(107,74,58,.1)}
 .v4 .tn{flex:1;font-size:20px;font-weight:800}.v4 .tn small{display:block;font-size:14px;font-weight:400;color:#8a6a55}
+.v4 .trow.tsel{cursor:pointer;border:4px solid transparent}
+.v4 .trow.tsel.v4on{border-color:#F4C84B;transform:scale(1.02);box-shadow:0 0 0 4px #fff,0 0 22px 8px rgba(244,200,75,.55)!important}
+.v4 .trow .tkey{display:none;margin-left:auto;font-size:14px;font-weight:800;color:#b8860b;background:#fff6d6;border-radius:12px;padding:4px 10px}
+.v4 .trow.v4on .tkey{display:inline-block}
+.v4 .mdrow{display:flex;gap:8px;margin:0 0 8px}
+.v4 .mdb{border:none;border-radius:16px;padding:6px 14px;background:#fff;box-shadow:0 3px 0 #e2cdb4;display:flex;flex-direction:column;align-items:center;min-width:84px}
+.v4 .mdb b{font-size:18px}.v4 .mdb small{font-size:13px;color:#d39a12}
+.v4 .mdb.on{background:linear-gradient(#ffe9a8,#f4c84b);box-shadow:0 3px 0 #c9971c}
+.v4 .mdb.mdh b{color:#c96a1c}.v4 .mdb.mdx b{color:#c2324a}
+.v4 .mdb.lk{opacity:.55}
 .v4 .rb{width:56px;height:56px;border-radius:50%;border:none;background:#fff3e3;font-size:30px;font-weight:900;box-shadow:0 3px 0 #e2cdb4}
 .v4 .tc{font-size:28px;min-width:40px;text-align:center}.v4 .th{color:#a58a74}
 .v4 .ttot{text-align:center;font-size:20px}
@@ -20810,7 +20820,7 @@ function step(dt){
   if(g.whT>0){ g.whT -= dt; const k = 1-g.whT/.6; g.whistle.position.set(L.pos.x,.08,L.pos.z); g.whistle.scale.setScalar(.5+k*9); g.whistle.material.opacity = (1-k)*.8; } else g.whistle.material.opacity = 0;
   /* 太陽 */
   const left = g.day - g.t;
-  if(left < 30 && !g.warned && !g.opts.noSunset){ g.warned = true; const t = "傍晚了，慢慢來沒關係，沒做完的下次會接著做喔"; tip(t, 4); g.opts.say && g.opts.say(t); g.host.querySelector(".fsun").classList.add("late"); }
+  if(left < 30 && !g.warned && !g.opts.noSunset){ g.warned = true; const t = "快天黑了！加油，趕快完成目標"; tip(t, 4); g.opts.say && g.opts.say(t); g.host.querySelector(".fsun").classList.add("late"); }
   /* 最後 10 秒倒數 */
   /* 不倒數，免得小朋友緊張 */
   const k = clamp(g.t/g.day, 0, 1);
@@ -22357,6 +22367,8 @@ const DEF_SET = {enabled:true, legacy:false, goalMin:20, capMin:40, practiceMin:
   idleSec:20, breakEvery:10, energyMult:1, games:["e","landolt","lea","digit"], helpH:true, wasd:true};
 let SET = Object.assign({}, DEF_SET);
 try{ Object.assign(SET, JSON.parse(localStorage.getItem(LS_SET)||"{}")); }catch(e){}
+/* V5.3：遊戲就是訓練，預設不限每天時間、不限新關卡（家長專區可以再設） */
+if(SET.v53!==1){ SET.v53 = 1; SET.capMin = 0; SET.tickets = 0; SET.timeMode = "auto"; try{ localStorage.setItem(LS_SET, JSON.stringify(SET)); }catch(e){} }
 const g = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22456,7 +22468,7 @@ function tick(){
   rollDay();
   C.today.sec++; if(run) run.sec++;
   if(C.pendingRun && run) C.pendingRun.sec = run.sec;
-  if(C.today.sec <= SET.capMin*60){
+  if(!SET.capMin || C.today.sec <= SET.capMin*60){
     energyAcc += (SET.energyMult||1)/6;
     while(energyAcc>=1){ energyAcc--; addEnergy(1); }
   }
@@ -22586,7 +22598,8 @@ function onKeyDown(e){
     if(/INPUT|TEXTAREA|SELECT/.test(tag) && !["Escape","Enter"].includes(e.key)) return;
     let k = e.key, handled = true;
     if(SET.wasd){ const m = {w:"ArrowUp",a:"ArrowLeft",s:"ArrowDown",d:"ArrowRight",W:"ArrowUp",A:"ArrowLeft",S:"ArrowDown",D:"ArrowRight"}; if(m[k]) k=m[k]; }
-    if(k==="ArrowUp") FM.move("up");
+    if((k==="ArrowLeft"||k==="ArrowRight") && FM.cur && FM.cur.dataset.adj)FM.cur.dispatchEvent(new CustomEvent("v4adj", {detail:k==="ArrowLeft"?-1:1}));
+    else if(k==="ArrowUp") FM.move("up");
     else if(k==="ArrowDown") FM.move("down");
     else if(k==="ArrowLeft") FM.move("left");
     else if(k==="ArrowRight") FM.move("right");
@@ -22657,7 +22670,7 @@ function rHome(){
   }
   const qs = T.quests.map(id=>{ const q=questInfo(id); const v=Math.min(q.n,T.qp[q.k]||0);
     return '<li class="'+(v>=q.n?"ok":"")+'"><b>'+(v>=q.n?"✔":"○")+'</b>'+esc(q.t)+' <small>'+v+'/'+q.n+'</small></li>'; }).join("");
-  const capped = T.sec >= SET.capMin*60;
+  const capped = SET.capMin>0 && T.sec >= SET.capMin*60;
   const greet = capped ? "今天的冒險時間到囉，精靈們想睡覺了。明天再一起玩！"
     : !C.intro ? "你好！我是蘑菇爺爺。淘氣菇在森林裡搗蛋，請你帶著花帽精靈去幫忙！"
     : ready ? "基地裡有 "+ready+" 隻小精靈長好了，快去把它們拔出來！"
@@ -22670,7 +22683,7 @@ function rHome(){
     +'<div class="elder"><span class="eld">'+(IMG.elder?'<img src="'+IMG.elder+'" alt="蘑菇爺爺">':"")+'</span><p class="bub">'+esc(greet)+'</p></div>'
     +'<div class="today"><div class="bottle" aria-label="今天的能量瓶"><i style="height:'+pct+'%"></i><span>'+Math.floor(T.sec/60)+'<small>分</small></span></div>'
     +'<div class="tinfo"><div class="tline">今天認真看了 <b>'+Math.floor(T.sec/60)+'</b> 分鐘　目標 '+SET.goalMin+' 分鐘</div>'
-    +'<div class="week">'+days.join("")+'</div><div class="streak">連續達標 <b>'+(C.streak.count||0)+'</b> 天　新關卡券 <b>'+C.tickets+'</b> 張</div></div></div>'
+    +'<div class="week">'+days.join("")+'</div><div class="streak">連續達標 <b>'+(C.streak.count||0)+'</b> 天'+(SET.tickets>0?'　新關卡券 <b>'+C.tickets+'</b> 張':'')+'</div></div></div>'
     +'<ul class="quests"><li class="qh">今日任務'+(T.qDone?'（全部完成！）':'')+'</li>'+qs+(luckyColor()?'<li class="nb">今天的幸運精靈：<b style="color:'+COLORS[luckyColor()].hex+'">'+COLORS[luckyColor()].sp+'</b>（頭上有小星星，力氣比較大）</li>':'')+nextBadge()+prLine()+'</ul>'
     +'<div class="menu">'
     +'<button type="button" class="f card c-go" id="v4GoMap" data-say="去冒險">'+sprImg("red",2)+'<b>去冒險</b><small>'+esc((D.WORLDS.find(w=>w.id===((C.mapW&&worldOpen(C.mapW))?C.mapW:1))||{}).name||"花語森林")+'</small></button>'
@@ -22870,7 +22883,7 @@ function rMap(){
       +(lock&&open?'<span class="nl">🔒</span>':'')+(s&&s.bonus?'<span class="nbn" title="全部淘氣菇都變乖">菇</span>':'')+'</button>';
   }).join("");
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4MapBack" data-say="回首頁">← 回首頁</button>'
-    +'<div class="wtabs">'+W+'</div><span class="tk">新關卡券 <b>'+C.tickets+'</b>　過關 <b>'+clearedCount(MW)+'</b>/31</span></div>'
+    +'<div class="wtabs">'+W+'</div><span class="tk">'+(SET.tickets>0?'新關卡券 <b>'+C.tickets+'</b>　':'')+'過關 <b>'+clearedCount(MW)+'</b>/31</span></div>'
     +'<div class="mapbox" style="background-image:url('+((MW>1 && window.V4Field && V4Field.mapBg && V4Field.mapBg(MW)) || IMG.bg_map || "")+')"><svg class="mpath" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+path+'" /></svg>'+html+'</div>';
   /* 公主小人站在下一關上（你在這裡） */
   if(firstOpen && window.V4Field && V4Field.leaderShot){ const u = V4Field.leaderShot(lookNow()); const nd = root.querySelector('[data-lv="'+firstOpen+'"]');
@@ -22896,7 +22909,45 @@ function rMap(){
 }
 
 /* 任務說明 */
-function lvById(id){ return D.LEVELS.find(l=>l.id===id); }
+/* V5.3：每關三種難度。普通→困難→超難，越難淘氣菇越多、血越多、時間越緊，品相上限 +1 */
+const MODE_C = {}, MODEN = {h:"困難", x:"超難"};
+function modeLv(b, m){
+  const id = b.id+"@"+m; if(MODE_C[id]) return MODE_C[id];
+  const L = Object.assign({}, b, {id, base:b.id, mode:m, name:b.name+"・"+MODEN[m], typeName:b.typeName+"・"+MODEN[m], diffMul:m==="h"?1.3:1.65});
+  L.objs = b.objs.map(o=>Object.assign({}, o));
+  const ca = b.colorsAvail||["red"], types = ca.includes("yellow") ? ["umbrella","bouncy","shy","bubble","sleepy","gummy","glow"] : ["umbrella","bouncy","shy","sleepy"];
+  const spots = [[32,30],[68,72],[52,20],[22,62],[82,42],[60,84],[42,52],[86,20],[30,82],[74,30]];
+  let k = 0;
+  for(const [x,y] of spots){ if(k >= (m==="h"?2:4)) break; if(L.objs.some(o=>Math.hypot(o.x-x, o.y-y) < 9)) continue;
+    const t = types[(b.n+k*3)%types.length]; L.objs.push({id:"hx"+k, k:"mush", type:t, calm:(t==="bouncy"?10:7)+(b.world||1)*2+Math.floor(b.n/6), x, y, col:ca[(b.n+k)%ca.length], goal:m==="x" && k<2}); k++; }
+  if(m==="x") L.goalText = (b.goalText||"")+"，還要讓新來的淘氣菇變乖";
+  L.seeds = Object.assign({}, b.seeds); for(const c in L.seeds) if(L.seeds[c]) L.seeds[c] += (m==="h"?1:2);
+  return MODE_C[id] = L;
+}
+function lvById(id){ const mm = /@([hx])$/.exec(id||""); if(mm){ const b = D.LEVELS.find(l=>l.id===id.slice(0,-2)); return b ? modeLv(b, mm[1]) : null; } return D.LEVELS.find(l=>l.id===id); }
+function modeRow(lv){
+  const b = lv.mode ? lv.base : lv.id;
+  return '<div class="mdrow">'+[["","普通"],["h","困難"],["x","超難"]].map(([m,n])=>{ const id = m ? b+"@"+m : b, st = C.lv[id]||{}, pre = m==="h" ? b : m==="x" ? b+"@h" : null;
+    const open = !pre || (C.lv[pre] && C.lv[pre].cleared), on = (lv.mode||"")===m;
+    return '<button type="button" class="f mdb md'+(m||"n")+(on?" on":"")+(open?"":" lk")+'" data-mode="'+id+'" data-say="'+n+(open?(st.cleared?"，已經過關":""):"，還沒打開")+'"><b>'+n+'</b><small>'+(open ? (st.cleared ? "★".repeat(st.stars||1) : "還沒過關") : "🔒")+'</small></button>'; }).join("")+'</div>';
+}
+/* 冒險時間：依這關要做的事自動算，越難越緊；連續失敗每次多給 15 秒（最多 45 秒） */
+function levelTime(lv, s){
+  const tm = SET.timeMode||"auto";
+  if(tm==="fixed") return advMin()>0 ? advMin()*60 : 0;
+  const goals = lv.objs.filter(o=>o.goal).length, boss = lv.objs.filter(o=>o.k==="boss").length, mush = lv.objs.filter(o=>o.k==="mush").length;
+  let t = 75 + goals*28 + boss*45 + Math.max(0, mush-goals)*6;
+  t *= lv.mode==="x" ? .82 : lv.mode==="h" ? .9 : 1;
+  if(tm==="loose") t *= 1.35;
+  t += Math.min(3, (s && s.fails)||0)*15;
+  return Math.round(clamp(t, 90, 480));
+}
+function fmtT(sec){ const m = Math.floor(sec/60), r = sec%60; return (m?m+" 分":"")+(r?" "+r+" 秒":""); }
+function timeLine(lv, s){
+  const t = levelTime(lv, s);
+  return '<p class="v5brief">'+(t ? '⏰ 冒險時間 <b>'+fmtT(t)+'</b>，時間到還沒完成就要再挑戰'+((s.fails||0)>0 ? '（已經多給 '+Math.min(3,s.fails)*15+' 秒）' : '') : '⏰ 不限時')+'</p>';
+}
+
 function gameFor(lv){ const gs = (SET.games&&SET.games.length)?SET.games:DEF_SET.games; return gs[(lv.n-1)%gs.length]; }
 function objIcon(o){
   /* 盡量用遊戲裡的 3D 模型拍照，小朋友在地圖上看到的就是場上那個東西 */
@@ -22923,13 +22974,14 @@ function miniMap(lv, s){
 }
 function rBrief(id){
   const lv = lvById(id), s = lvState(id), root = g("v4-brief");
-  const capped = C.today.sec >= SET.capMin*60;
+  const capped = SET.capMin>0 && C.today.sec >= SET.capMin*60;
   const lock = bossLock(lv);
   const needTicket = !s.cleared && !s.entered;
-  const noTicket = needTicket && C.tickets<=0;
+  const noTicket = needTicket && SET.tickets>0 && C.tickets<=0;
   const pend = C.pendingRun && C.pendingRun.lv===id && C.pendingRun.sec>0;
   const canAct = (s.day||0)>0;
   let why = "";
+  if(lv.mode){ const pre = lv.mode==="h" ? lv.base : lv.base+"@h"; if(!(C.lv[pre] && C.lv[pre].cleared)) why = lv.mode==="h" ? "先把普通過關，才能挑戰困難" : "先把困難過關，才能挑戰超難"; }
   if(lock) why = lock; else if(capped && !canAct && !pend) why = "今天的冒險時間到囉，明天再來！"; else if(noTicket && !canAct && !pend) why = "新關卡券用完了，明天會再拿到 "+SET.tickets+" 張。可以先重玩舊關卡拿種子喔！";
   const game = D.GAMES[gameFor(lv)]||"";
   const recs = lv.rec.map(c=>'<span class="cchip" style="--c:'+COLORS[c].hex+'">'+portrait(c,2)+COLORS[c].sp+'</span>').join("");
@@ -22938,12 +22990,12 @@ function rBrief(id){
   const elderTalk = lv.type==="B" ? "大傘菇王是森林裡最調皮的菇。它會變好幾次樣子，要帶紅精靈和黃精靈一起去！" : lv.goalText+"。";
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4BrBack" data-say="回地圖">← 回地圖</button><span class="bt">第 '+lv.n+' 關・'+esc(lv.name)+'　<small>'+lv.typeName+'</small></span></div>'
     +'<div class="brief"><div class="elder big"><span class="eld">'+(IMG.elder?'<img src="'+IMG.elder+'" alt="蘑菇爺爺">':"")+'</span><p class="bub">'+esc(elderTalk)+'</p></div>'
-    +'<div class="bmain">'+miniMap(lv, s)+'<div class="binfo"><div class="objs">'+objs+'</div>'
-    +'<p>冒險中的眼力題：<b>'+esc(game)+'</b>。讓淘氣菇變乖、打開機關、把寶物搬回家時都會出題，看得越清楚，種子的品相越好！</p>'+(window.PV5?PV5.briefLine(lv):'')
+    +'<div class="bmain">'+miniMap(lv, s)+'<div class="binfo">'+modeRow(lv)+'<div class="objs">'+objs+'</div>'
+    +'<p>冒險中的眼力題：<b>'+esc(game)+'</b>。讓淘氣菇變乖、打開機關、把寶物搬回家時都會出題，看得越清楚，種子的品相越好！</p>'+(window.PV5?PV5.briefLine(lv):'')+timeLine(lv, s)
     +'<p>建議帶：'+recs+'</p>'+prog
     +(s.best?'<p>這關最高分：<b>'+s.best+'</b>（再玩一次可以挑戰新紀錄！）</p>':'')
     +(s.cleared?'<p>已經拿到 <b>'+s.stars+'</b> 顆星'+(s.hid?'':'，還有隱藏寶物沒找到喔')+'</p>':'')
-    +(needTicket&&!noTicket&&!lock?'<p class="tkn">第一次進入會用掉 1 張新關卡券（還有 '+C.tickets+' 張）</p>':'')
+    +(needTicket&&SET.tickets>0&&!noTicket&&!lock?'<p class="tkn">第一次進入會用掉 1 張新關卡券（還有 '+C.tickets+' 張）</p>':'')
     +(why?'<p class="why">'+esc(why)+'</p>':'')
     +'<div class="btns">'
     +(canAct?'<button type="button" class="f btn pri" id="v4BrAct" data-say="繼續行動">繼續冒險（白天還有 '+Math.round(s.day)+' 秒）</button>':'')
@@ -22952,6 +23004,7 @@ function rBrief(id){
     +'</div></div></div></div>';
   const back = ()=>go("map");
   g("v4BrBack").onclick = back;
+  root.querySelectorAll("[data-mode]").forEach(b=>b.onclick = ()=>{ const m = b.dataset.mode; go("brief", m); const f = g("v4-brief").querySelector('[data-mode="'+m+'"]'); if(f) FM.focus(f); });
   if(g("v4BrAuto")) g("v4BrAuto").onclick = ()=>{ startLevel(lv, autoTeam(lv)); };
   if(g("v4BrTeam")) g("v4BrTeam").onclick = ()=>go("team", {id, team:autoTeam(lv)});
   if(g("v4BrAct")) g("v4BrAct").onclick = ()=>go("action", {id, team:C.lastTeam||autoTeam(lv), resume:true});
@@ -22982,30 +23035,34 @@ function autoTeamOld(lv){
   return team;
 }
 function rTeam(arg){
+  /* V5.3：上下鍵選精靈、左右鍵加減，整列有明顯的黃色框；滑鼠或手指也可以點 − ＋ */
   const lv = lvById(arg.id), team = arg.team, root = g("v4-team");
-  const total = Object.values(team).reduce((a,b)=>a+b,0);
+  const total = Object.values(team).reduce((a,b)=>a+b,0), lim = tcap();
   const rows = CO.filter(c=>cnt(c)>0).map(c=>{
-    const n = team[c]||0;
-    return '<div class="trow">'+portrait(c,2)+'<span class="tn">'+COLORS[c].sp+'<small>'+esc(COLORS[c].skill)+'</small></span>'
-      +'<button type="button" class="f rb" data-c="'+c+'" data-d="-1" data-say="少一隻'+COLORS[c].n+'精靈">−</button>'
-      +'<b class="tc">'+n+'</b><small class="th">／'+cnt(c)+(Math.min(n, C.squad.filter(x=>x.c===c&&x.rb).length)?'<i class="rbn">含彩虹 '+Math.min(n, C.squad.filter(x=>x.c===c&&x.rb).length)+'</i>':'')+'</small>'
-      +'<button type="button" class="f rb" data-c="'+c+'" data-d="1" data-say="多一隻'+COLORS[c].n+'精靈">＋</button></div>';
+    const n = team[c]||0, rbn = Math.min(n, C.squad.filter(x=>x.c===c&&x.rb).length);
+    return '<div class="f trow tsel" tabindex="0" data-row="'+c+'" data-adj="1" data-say="'+COLORS[c].sp+'，帶 '+n+' 隻。按左右鍵加減">'+portrait(c,2)
+      +'<span class="tn">'+COLORS[c].sp+'<small>'+esc(COLORS[c].skill)+'</small></span>'
+      +'<button type="button" class="rb" data-c="'+c+'" data-d="-1" tabindex="-1" aria-label="少一隻">−</button>'
+      +'<b class="tc">'+n+'</b><small class="th">／'+cnt(c)+(rbn?'<i class="rbn">含彩虹 '+rbn+'</i>':'')+'</small>'
+      +'<button type="button" class="rb" data-c="'+c+'" data-d="1" tabindex="-1" aria-label="多一隻">＋</button><span class="tkey">← 少一隻　多一隻 →</span></div>';
   }).join("");
-  root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4TmBack" data-say="返回">← 返回</button><span class="bt">配隊：最多帶 '+tcap()+' 隻　<small>顏色不同，攻擊力不同</small></span></div>'
-    +'<div class="team">'+rows+'<div class="ttot">隊伍 <b>'+total+'</b> / '+tcap()+' 隻</div>'
-    +'<button type="button" class="f btn pri" id="v4TmGo" data-say="出發">出發！</button></div>';
+  root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4TmBack" data-say="返回">← 返回</button><span class="bt">配隊：最多帶 '+lim+' 隻　<small>顏色不同，攻擊力不同</small></span></div>'
+    +'<div class="team">'+rows+'<div class="ttot">隊伍 <b>'+total+'</b> / '+lim+' 隻</div>'
+    +'<div class="btns"><button type="button" class="f btn" id="v4TmAuto" data-say="自動配隊">自動配隊</button><button type="button" class="f btn pri" id="v4TmGo" data-say="出發">出發！</button></div></div>';
   const back = ()=>go("brief", arg.id);
   g("v4TmBack").onclick = back;
-  root.querySelectorAll(".rb").forEach(b=>b.onclick = ()=>{
-    const c = b.dataset.c, d = +b.dataset.d, cur = team[c]||0;
-    const nv = clamp(cur+d, 0, cnt(c));
-    if(d>0 && total>=tcap()){ note("隊伍滿了，一次最多帶 "+tcap()+" 隻"); return; }
-    team[c] = nv; const keep = b.dataset.c+b.dataset.d;
-    go("team", arg); FM.focus(g("v4-team").querySelector('[data-c="'+c+'"][data-d="'+d+'"]'));
-  });
+  const adj = (c, d)=>{
+    const cur = team[c]||0, tot = Object.values(team).reduce((a,b)=>a+b,0);
+    if(d>0 && tot>=lim){ note("隊伍滿了，一次最多帶 "+lim+" 隻"); say("隊伍滿了，最多帶"+lim+"隻", 0); return; }
+    const nv = clamp(cur+d, 0, cnt(c)); if(nv===cur){ if(d>0) note("只有 "+cnt(c)+" 隻"+COLORS[c].sp); return; }
+    team[c] = nv; go("team", arg); const r = g("v4-team").querySelector('[data-row="'+c+'"]'); if(r) FM.focus(r); say(COLORS[c].sp+" "+nv+" 隻", 0);
+  };
+  root.querySelectorAll(".rb").forEach(b=>b.onclick = (ev)=>{ ev.stopPropagation(); adj(b.dataset.c, +b.dataset.d); });
+  root.querySelectorAll("[data-row]").forEach(r=>{ r.addEventListener("v4adj", ev=>adj(r.dataset.row, ev.detail)); r.onclick = ()=>adj(r.dataset.row, 1); });
+  g("v4TmAuto").onclick = ()=>{ for(const c in team) delete team[c]; Object.assign(team, autoTeam(lv)); go("team", arg); FM.focus(g("v4TmAuto")); say("自動配好了", 0); };
   g("v4TmGo").onclick = ()=>{ if(total<1){ note("至少帶 1 隻精靈"); return; } startLevel(lv, team); };
-  FM.set(root, "#v4TmGo", back);
-  rib([["arrows","移動"],["space","加減／出發"],["esc","返回"]]);
+  FM.set(root, arg.focus || "#v4TmGo", back);
+  rib([["arrows","上下選精靈、左右加減"],["space","選擇"],["esc","返回"]]);
 }
 
 /* ---------------- 練習段：借用原本的 12 個遊戲 ---------------- */
@@ -23013,10 +23070,11 @@ let savedS = null;
 function startLevel(lv, team){
   /* V5：不用先練習，直接進冒險；眼力題融在冒險裡（魔法一擊、品相鑑定） */
   const s = lvState(lv.id);
-  if(C.today.sec >= SET.capMin*60){ note("今天的冒險時間到囉"); return; }
-  if(!s.cleared && !s.entered){ if(C.tickets<=0){ note("新關卡券用完了"); return; } C.tickets--; s.entered = true; }
+  if(SET.capMin>0 && C.today.sec >= SET.capMin*60){ note("今天的冒險時間到囉"); return; }
+  if(!s.cleared && !s.entered){ if(SET.tickets>0){ if(C.tickets<=0){ note("新關卡券用完了"); return; } C.tickets--; } s.entered = true; }
   s.visits++;
   C.lastTeam = team; C.pendingRun = null;
+  { const keepH = !!(s.fp && s.fp.done && s.fp.done.h1); s.fp = {done:{}, mush:{}, gate:{}}; if(keepH) s.fp.done.h1 = true; } /* 每次都重新開始，時間到沒完成就要再挑戰 */
   s.day = dayFor(0);
   save();
   lastInput = Date.now();
@@ -23618,14 +23676,14 @@ function renderParent(){
   d.innerHTML = '<h3>花帽精靈大冒險（V4 獎勵機制）</h3>'
     +'<p class="muted">V4 用「認真練習的時間」當獎勵：有作答才計時（閒置超過設定秒數會暫停），答對答錯一樣算。孩子用時間換精靈的行動力與種子。舊的寶石與夢想小屋預設隱藏，資料都保留。</p>'
     +'<div class="v4pg">'
-    +'<label class="v4pbig">每次冒險（3D 闖關）時間<select id="v4pDay">'+[2,3,4,5,6,8,10,0].map(v=>'<option value="'+v+'"'+(v===advMin()?" selected":"")+'>'+(v?v+" 分鐘"+(v===3?"（預設）":""):"不限時（玩夠了自己按回家）")+'</option>').join("")+'</select></label>'
+    +'<label class="v4pbig">每次冒險時間<select id="v4pDay">'+[["auto","依關卡難度自動（預設，時間到沒完成要重來）"],["loose","寬鬆（自動時間 ×1.35）"],["2","固定 2 分鐘"],["3","固定 3 分鐘"],["4","固定 4 分鐘"],["5","固定 5 分鐘"],["8","固定 8 分鐘"],["0","不限時（不會失敗，玩夠了自己按回家）"]].map(v=>'<option value="'+v[0]+'"'+(v[0]===(SET.timeMode==="fixed"?String(advMin()):(SET.timeMode||"auto"))?" selected":"")+'>'+v[1]+'</option>').join("")+'</select></label>'
     +'<label><input type="checkbox" id="v4pVid"'+(SET.vidOff?"":" checked")+'> 進入遊戲時自動播放操作介紹短片（有語音）</label>'
     +'<label><input type="checkbox" id="v4pEn"'+(SET.enabled?" checked":"")+'> 開啟花帽精靈（首頁改成精靈冒險）</label>'
     +'<label><input type="checkbox" id="v4pLeg"'+(SET.legacy?" checked":"")+'> 恢復舊版寶石與夢想小屋（V3 行為）</label>'
     +'<label>每日練習目標（分鐘）<input type="number" id="v4pGoal" min="5" max="60" value="'+SET.goalMin+'"></label>'
-    +'<label>每日上限（分鐘，超過不再給能量、不能闖新關）<input type="number" id="v4pCap" min="5" max="120" value="'+SET.capMin+'"></label>'
+    +'<label>每日上限（分鐘，0＝不限；超過就不能再開始冒險）<input type="number" id="v4pCap" min="0" max="180" value="'+(SET.capMin||0)+'"></label>'
     +'<label>每關練習時間<select id="v4pPr">'+[3,4,5].map(v=>'<option'+(v==SET.practiceMin?" selected":"")+'>'+v+'</option>').join("")+'</select> 分鐘</label>'
-    +'<label>每天新關卡券<select id="v4pTk">'+[1,2,3,4].map(v=>'<option'+(v==SET.tickets?" selected":"")+'>'+v+'</option>').join("")+'</select> 張</label>'
+    +'<label>每天新關卡券<select id="v4pTk">'+[0,1,2,3,4].map(v=>'<option value="'+v+'"'+(v==SET.tickets?" selected":"")+'>'+(v?v+" 張":"不限（預設）")+'</option>').join("")+'</select></label>'
     +'<label>閒置幾秒停止計時<input type="number" id="v4pIdle" min="10" max="60" value="'+SET.idleSec+'"></label>'
     +'<label>休息提醒每<select id="v4pBr">'+[0,10,15,20].map(v=>'<option value="'+v+'"'+(v==SET.breakEvery?" selected":"")+'>'+(v?v+" 分鐘":"關閉")+'</option>').join("")+'</select></label>'
     +'<label><input type="checkbox" id="v4pAllW"'+(SET.allWorlds?" checked":"")+'> 先開放後面的世界（第 2～6 世界，給家長預覽）</label>'
@@ -23645,9 +23703,9 @@ function renderParent(){
     +'<p><button class="btn" id="v4pExp" type="button">匯出 V4 進度</button> <label class="btn">匯入 V4 進度<input type="file" id="v4pImp" accept=".json" hidden></label> <button class="btn" id="v4pReset" type="button">重設這個孩子的 V4 進度</button></p>';
   g("v4pSave").onclick = ()=>{
     SET.enabled = g("v4pEn").checked; SET.legacy = g("v4pLeg").checked;
-    SET.goalMin = clamp(+g("v4pGoal").value||20,5,60); SET.capMin = clamp(+g("v4pCap").value||40, SET.goalMin, 120);
+    SET.goalMin = clamp(+g("v4pGoal").value||20,5,60); { const cv = +g("v4pCap").value||0; SET.capMin = cv>0 ? clamp(cv, SET.goalMin, 180) : 0; }
     SET.practiceMin = +g("v4pPr").value; SET.tickets = +g("v4pTk").value; SET.idleSec = clamp(+g("v4pIdle").value||20,10,60);
-    SET.breakEvery = +g("v4pBr").value; SET.helpH = g("v4pH").checked; SET.wasd = g("v4pWasd").checked; SET.energyMult = +g("v4pMul").value; SET.fieldDiff = +g("v4pDiff").value; SET.music = g("v4pMusic").checked; SET.allWorlds = g("v4pAllW").checked; SET.advMin = +g("v4pDay").value; SET.vidOff = !g("v4pVid").checked;
+    SET.breakEvery = +g("v4pBr").value; SET.helpH = g("v4pH").checked; SET.wasd = g("v4pWasd").checked; SET.energyMult = +g("v4pMul").value; SET.fieldDiff = +g("v4pDiff").value; SET.music = g("v4pMusic").checked; SET.allWorlds = g("v4pAllW").checked; { const dv = g("v4pDay").value; if(dv==="auto"||dv==="loose") SET.timeMode = dv; else { SET.timeMode = "fixed"; SET.advMin = +dv; } } SET.vidOff = !g("v4pVid").checked;
     const gs = Array.from(d.querySelectorAll("[data-gm]")).filter(x=>x.checked).map(x=>x.dataset.gm); SET.games = gs.length?gs:DEF_SET.games.slice();
     saveSet(); applyLegacy(); renderParent(); note("V4 設定已儲存");
   };
@@ -23764,7 +23822,7 @@ function rAction(arg){
   for(const c in team){ team[c] = Math.min(team[c], cnt(c)); if(!team[c]) delete team[c]; }
   if(!Object.keys(team).length) Object.assign(team, autoTeam(lv));
   if(Object.values(team).reduce((a,b)=>a+b,0) > tcap()){ for(const c in team) delete team[c]; Object.assign(team, autoTeam(lv)); }
-  const daySec = Math.min(s.day || dayFor(60), dayFor(60));
+  const lvT = levelTime(lv, s), noS = lvT===0, daySec = noS ? 600 : lvT;
   s.fp = s.fp || {};
   const firstVisit = s.visits<=1;
   const tr = {}; for(const id in D.TREASURES){ const T = D.TREASURES[id]; tr[id] = {t:T.t, c:T.c, n:T.n}; }
@@ -23774,9 +23832,9 @@ function rAction(arg){
   FLD = {lv, s, firstVisit, startedCleared:s.cleared};
   if(window.PV5) try{ PV5.runStart(lv, gameFor(lv)); }catch(e){ console.error(e); }
   V4Field.start(root, {lv, prog:s.fp, daySec, squad:pickSquad(team), colors:lv.colorsAvail, treasures:tr,
-    look: lookNow(), child: CID, teamMax: tcap(), atkMul: atkMul(), advN: (C.advN||0)+1, lucky: luckyColor(), ev: (()=>{ const e = evNow(); return e && (WARD.some(x=>x.ev===e && !C.ward[x.id]) || (C.advN||0)%3===0) ? e : null; })(), world: lv.world||1, worldName: (D.WORLDS.find(w=>w.id===(lv.world||1))||{}).name, tutorial: lv.world===1 && lv.n===1 && !s.cleared, music: SET.music!==false, diff: SET.fieldDiff||1,
-    noSunset: advMin()===0,
-    introSub: arg.fresh ? "看清楚題目，種子就會變亮！"+(advMin()===0 ? "今天不限時！" : "冒險時間 "+Math.round(daySec/60)+" 分鐘！") : null,
+    look: lookNow(), child: CID, teamMax: tcap(), atkMul: atkMul(), advN: (C.advN||0)+1, lucky: luckyColor(), ev: (()=>{ const e = evNow(); return e && (WARD.some(x=>x.ev===e && !C.ward[x.id]) || (C.advN||0)%3===0) ? e : null; })(), world: lv.world||1, worldName: (D.WORLDS.find(w=>w.id===(lv.world||1))||{}).name, tutorial: lv.world===1 && lv.n===1 && !s.cleared, music: SET.music!==false, diff: (SET.fieldDiff||1)*(lv.diffMul||1),
+    noSunset: noS,
+    introSub: arg.fresh ? "看清楚題目，種子就會變亮！"+(noS ? "不限時！" : "時間 "+fmtT(daySec)+"，加油！") : null,
     itemSvg:(id)=>{ const T = D.TREASURES[id]; return T ? snapImg("tr", T.t, T.c) : ""; },
     say:(t)=>say(t, 0),
     onPluck:()=>questProg("pluck",1), onCalm:()=>questProg("calm",1), onCarry:()=>questProg("carry",1),
@@ -23818,6 +23876,7 @@ function fieldEnd(res){ totInit();
   document.body.classList.remove("v4-field");
   if(!F){ go("map"); return; }
   const lv = F.lv, s = F.s;
+  s.fails = res.goalDone ? 0 : (s.fails||0)+1;
   s.fp = res.prog; s.day = 0;
   const G2 = {seeds:{}, tr:[], spore:0, fr:[], sprites:{}, nectar:0};
   /* 新精靈：拔出來的＋救回來的 */
@@ -23841,7 +23900,7 @@ function fieldEnd(res){ totInit();
   const lines = [];
   if(goalDone){
     for(const c in lv.seeds){ const n = firstClear ? lv.seeds[c] : Math.max(1, Math.floor(lv.seeds[c]/2)); C.seeds[c] += n; G2.seeds[c] = n; }
-    if(firstClear){ s.cleared = true; C.col.sticker[lv.id] = today(); C.hopFrom = lv.id; if(lv.type==="B"){ C.cap += 10; lines.push("打敗頭目！精靈們的攻擊力變強了");
+    if(firstClear){ s.cleared = true; C.col.sticker[lv.id] = today(); if(!lv.mode) C.hopFrom = lv.id; if(lv.type==="B" && !lv.mode){ C.cap += 10; lines.push("打敗頭目！精靈們的攻擊力變強了");
         const nw = (lv.world||1)+1; if(worldOpen(nw)){ G2.newWorld = nw; C.mapW = nw; } } }
     if(firstClear && (lv.type==="B" || lv.id==="w1-05")){ C.rbSeed = (C.rbSeed||0)+1; lines.push("得到一顆彩虹種子！種在基地會長出稀有的彩虹精靈"); }
     questProg("clear",1);
@@ -23911,7 +23970,7 @@ function statRow(res){
 function nextRow(res){
   if(!res || !res.goalN) return "";
   let tot = 0; for(const c in (res.throws||{})) tot += res.throws[c];
-  const hint = res.halfway ? "寶物搬到一半了，下次會在原地等你！"
+  const hint = res.halfway ? "寶物差一點點就搬到了！下次走快一點"
     : !tot ? "小提示：靠近寶物或淘氣菇，按空白鍵把精靈丟過去。"
     : "小提示：跟著畫面旁邊的「寶」「菇」箭頭，就找得到目標。";
   const dots = Array.from({length:res.goalN}, (_,i)=>'<i class="'+(i<res.goalHave?"on":"")+'"></i>').join("");
@@ -23930,8 +23989,8 @@ function showFieldResult(lv, s, G2, goalDone, firstClear, lines, res){
   if(G2.grown) it.push('<li><span class="ii">'+A.item("cup","#F2C14E")+'</span>喝花蜜長大的精靈 ×'+G2.grown+'</li>');
   if(G2.nectar) it.push('<li><span class="ii">'+A.item("cup","#F2C14E")+'</span>花蜜 ×'+G2.nectar+'<em class="use">餵精靈長大</em></li>');
   if(firstClear) it.push('<li><span class="ii">'+A.item("star","#F7D35C")+'</span>關卡貼紙</li>');
-  const title = goalDone ? (firstClear?"過關了！":"又完成一次！") : "今天先到這裡";
-  const sub = goalDone ? "精靈們好開心！" : "進度都保存好了，下次接著做。";
+  const title = goalDone ? (firstClear?"過關了！":"又完成一次！") : "時間到了！";
+  const sub = goalDone ? "精靈們好開心！" : "差一點點！再挑戰一次，這次一定可以"+((s.fails||0)>=1 && (s.fails||0)<=3 ? "（下次多給 15 秒）" : "")+"。";
   const stars = s.stars||0;
   openModal('<div class="res"><h3>'+title+'</h3>'
     +(s.cleared?'<div class="rstars">'+[1,2,3].map(k=>'<i class="'+(k<=stars?"on":"")+'" style="--d:'+(k*0.25)+'s">★</i>').join("")+'</div>':'')
@@ -23939,10 +23998,11 @@ function showFieldResult(lv, s, G2, goalDone, firstClear, lines, res){
     +(G2.newWorld ? (()=>{ const W = D.WORLDS.find(w=>w.id===G2.newWorld)||{name:""}; const nc = {2:"blue",3:"purple",4:"white"}[G2.newWorld]; return '<div class="rworld"><small>新世界開放了！</small><b>'+esc(W.name)+'</b>'+(nc?'<span>'+portrait(nc,2)+'新夥伴 '+COLORS[nc].sp+'：'+esc(COLORS[nc].skill.replace(/（.*）/,""))+'</span>':'')+'</div>'; })() : '')
     +(s.cleared && !s.hid ? '<p class="small">提示：這一關還有隱藏寶物，找找地上閃閃發光的地方！</p>' : '')
     +'<p class="rtodo">現在有 花蜜 <b>'+C.nectar+'</b> 滴・蘑菇粉 <b>'+C.spore+'</b>・種子 <b>'+CO.reduce((a,c)=>a+(C.seeds[c]||0),0)+'</b> 顆 → 去基地讓精靈長大、種新精靈！</p>'
-    +'<div class="btns"><button type="button" class="f btn pri" id="v4RsMap" data-say="回地圖">回地圖</button><button type="button" class="f btn" id="v4RsBase" data-say="去基地">去基地看精靈</button></div></div>', "#v4RsMap", ()=>go("map"));
+    +'<div class="btns">'+(goalDone?'':'<button type="button" class="f btn pri" id="v4RsRe" data-say="再挑戰一次">再挑戰一次！</button>')+'<button type="button" class="f btn'+(goalDone?' pri':'')+'" id="v4RsMap" data-say="回地圖">回地圖</button><button type="button" class="f btn" id="v4RsBase" data-say="去基地">去基地看精靈</button></div></div>', goalDone ? "#v4RsMap" : "#v4RsRe", ()=>go("map"));
   { const mb = g("v4Modal").querySelector(".mbox"); if(mb && mb.scrollHeight > mb.clientHeight+4){ mb.classList.add("tight"); if(mb.scrollHeight > mb.clientHeight+4) mb.classList.add("tight2"); } }
   g("v4RsMap").onclick = ()=>go("map");
   g("v4RsBase").onclick = ()=>go("base");
+  if(g("v4RsRe")) g("v4RsRe").onclick = ()=>{ closeModal(true); const t = C.lastTeam || autoTeam(lv); startLevel(lv, t); };
   say(title+sub+(G2.newWorld ? "新世界開放了！"+((D.WORLDS.find(w=>w.id===G2.newWorld)||{}).name||"") : ""), 300); sfx("big");
   /* 分數從 0 跳上去 */
   const sb = document.querySelector(".rscore b");
@@ -24860,7 +24920,7 @@ function onLoot(info){
   if(k==="star" && !PS.starQ) { grant(1,1); return; }
   const src = SRC[k] || SRC.mush;
   const w = RUN.world||1;
-  const cap = Math.min(5, src.cap + (w>=3 && k!=="star" ? 1 : 0));
+  const cap = Math.min(5, src.cap + (w>=3 && k!=="star" ? 1 : 0) + (RUN.mode && k!=="star" ? 1 : 0)); /* 困難、超難品相上限 +1 */
   const who = info.name ? info.name : "";
   enqueue({kind:"loot", cap, n:src.n, src:k, title:(who||"")+src.t, sub:"看清楚，答對一題種子就升一級（最高 "+"★".repeat(cap)+"）",
     voice: RUN.firstQ ? "" : "看清楚題目，答對了種子會變成更漂亮的顏色。"}, k==="star"?250:700);
@@ -24879,7 +24939,7 @@ function onEngage(e){
 function runStart(lv, type){
   Q.queue.length = 0; Q.timers.forEach(clearTimeout); Q.timers = []; Q.pend = 0; Q.drainCb = null; if(Q.open) closeOverlay();
   if(TQ.open){ const el = g("v5t"); if(el) el.hidden = true; document.body.classList.remove("v5t-on"); TQ.open = false; TQ.cb = null; }
-  RUN = {lv:lv.id, world:lv.world||1, type:TYPE_OK[type]||"e", got:[0,0,0,0,0,0], q:0, ok:0, gold:false, tq:0, tqOk:0};
+  RUN = {lv:lv.id, mode:lv.mode||"", world:lv.world||1, type:TYPE_OK[type]||"e", got:[0,0,0,0,0,0], q:0, ok:0, gold:false, tq:0, tqOk:0};
   S(); save();
 }
 function pending(){ return Q.open || TQ.open || Q.queue.length>0 || !!Q.pend; }
