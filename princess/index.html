@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.13</title>
+<title>公主視界大冒險 V5.14</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1859,6 +1859,30 @@ body.v5t-on .v5hud{display:none}
 .v5stage.chibi{aspect-ratio:520/900}
 .v5stk{display:flex;gap:4px;align-items:center;margin-left:8px}
 .v5stk b{font-size:28px;color:#e2cdb4}.v5stk b.on{color:#f2b51f;text-shadow:0 0 6px #ffe08a}
+/* V5.14 精簡種子列 */
+.v4 .v5seedbar{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;background:#fffe;border-radius:999px;padding:5px 10px;margin:0 auto;width:max-content;max-width:100%;box-shadow:0 2px 8px rgba(107,74,58,.15)}
+.v5sbl{font-weight:900;color:#7a4d3c;font-size:15px;margin-right:2px}
+.v5chip2{border:none;background:#fff6fb;border-radius:999px;padding:3px 10px 3px 4px;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 0 #eedce8;cursor:pointer}
+.v5chip2 .v5bagc{width:20px;height:20px;border-width:2px}
+.v5chip2 b{font-size:16px;color:#5a4034;min-width:1.2em;text-align:left}
+.v5chip2.no{opacity:.45;cursor:default}
+.v5chip2.help{padding:3px 11px;font-weight:900;color:#c2437a}
+.v5shelp{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.v5shelp td{padding:4px 6px;border-bottom:1px solid #f3e4ee;text-align:left}
+.v5shelp .v5bagc{display:inline-block;width:16px;height:16px;vertical-align:middle;border-width:2px}
+/* V5.14 精靈基地：平板橫放一頁看完（左：種子＋花盆＋按鈕；右：精靈廣場；下：我的精靈） */
+.v4 #v4-base .build .pill{font-size:15px;padding:6px 12px}
+@media (min-width:900px) and (orientation:landscape) and (min-height:521px){
+  .v4 #v4-base:not([hidden]){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:12px;align-items:stretch}
+  .v4 #v4-base>*{grid-column:1/-1}
+  .v4 #v4-base>.basebox{grid-column:1}
+  .v4 #v4-base>.plaza{grid-column:2;height:auto;min-height:230px;margin:0}
+  .v4 #v4-base .pots{margin:10px 0;gap:10px}
+  .v4 #v4-base .pot{width:clamp(100px,10.5vw,138px)}
+  .v4 #v4-base .sh{margin:10px 0 6px;font-size:18px}
+  .v4 #v4-base .sprs{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+  .v4 #v4-base .spc{padding:6px 4px}
+}
 
 </style>
 </head>
@@ -23501,7 +23525,7 @@ function rBase(focusSel){
   const potCost = 10*(C.potCount-2);
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4BsBack" data-say="回首頁">← 回首頁</button><span class="bt">精靈基地</span>'
     +'<span class="res4"><span>能量罐 <b>'+C.jar+'</b>/300</span><span>花蜜 <b>'+C.nectar+'</b></span><span>蘑菇粉 <b>'+C.spore+'</b></span></span></div>'
-    +'<div class="basebox" style="background-image:url('+(IMG.bg_base||"")+')"><div class="seeds">'+(window.PV5 ? PV5.seedBag() : seeds)+'</div>'
+    +'<div class="basebox" style="background-image:url('+(IMG.bg_base||"")+')"><div class="'+(window.PV5?'v5seedbar':'seeds')+'">'+(window.PV5 ? PV5.seedBag() : seeds)+'</div>'
     +'<div class="pots">'+pots+'</div>'
     +'<div class="build">'+(C.potCount<8?'<button type="button" class="f pill" id="v4BdPot" data-say="多一個花盆，要蘑菇粉 '+potCost+'">＋花盆（蘑菇粉 '+potCost+'）</button>':'')
     +'<button type="button" class="f pill" id="v4Ward" data-say="公主衣櫃">公主衣櫃</button>'
@@ -23524,6 +23548,7 @@ function rBase(focusSel){
     b.addEventListener("pointerup", ()=>FM.holdCancel()); b.addEventListener("pointerleave", ()=>FM.holdCancel());
   });
   root.querySelectorAll(".spc").forEach(b=>b.onclick = ()=>spriteModal(b.dataset.s));
+  root.querySelectorAll("[data-seedhelp]").forEach(b=>b.onclick = ()=>PV5.seedHelp());
   root.querySelectorAll("[data-plant]").forEach(b=>b.onclick = ()=>{ const i = C.pots.findIndex(p=>!p.c); if(i<0){ note("花盆都種滿了，等它們長大拔出來，或用蘑菇粉多買一個花盆"); say("花盆都種滿了",0); return; } if(plantSeed(i, b.dataset.plant)) rBase('[data-p="'+i+'"]'); });
   if(g("v4BdPot")) g("v4BdPot").onclick = ()=>{ if(C.spore<potCost){ note("蘑菇粉不夠，還需要 "+(potCost-C.spore)); return; } C.spore-=potCost; C.potCount++; C.pots.push({}); save(); rBase("#v4BdPot"); note("多了一個花盆！"); };
   g("v4Ward").onclick = ()=>wardrobe();
@@ -25506,13 +25531,18 @@ function linkSeeds(C){
 }
 const FROM = {red:"花種球、過關、商店", yellow:"花種球、過關、商店", white:"小傘菇・連對 1 次", green:"彈彈菇、泡泡菇・連對 2 次", blue:"害羞菇、瞌睡菇、露珠菇・連對 3 次", purple:"螢光菇、軟糖菇、大胖傘菇・連對 4 次", gold:"大傘菇王・連對 5 次"};
 function seedBag(){
+  /* V5.14：精簡的種子列：一排小圖示（顏色、數量），點一下就種到空花盆；說明收進「？」 */
   const V = V4(), C = V.C, D = V.D; S(); linkSeeds(C);
-  const tile = c=>{ const n = C.seeds[c]||0, K = D.COLORS[c];
-    return '<div class="v5bag'+(n?'':' no')+'"><span class="v5bagc" style="--c:'+K.hex+'"></span><span class="v5bagt"><b>'+K.n+'色種子 ×'+n+'</b><small>長出 '+K.sp+'・'+FROM[c]+'</small></span>'
-      +(n ? '<button type="button" class="f pill v5plant" data-plant="'+c+'" data-say="種'+K.n+'色種子，長出'+K.n+'精靈">種下去</button>' : '')+'</div>'; };
-  return '<div class="v5bagh"><b>種子袋</b>：種什麼顏色，就長出什麼顏色的精靈寶寶。按「種下去」會種在空的花盆，冒險大約 3 分鐘就長大。</div>'
-    +'<div class="v5bags">'+D.COLOR_ORDER.map(tile).join("")+(C.rbSeed ? '<div class="v5bag"><span class="v5bagc rb"></span><span class="v5bagt"><b>彩虹種子 ×'+C.rbSeed+'</b><small>稀有的彩虹精靈</small></span><button type="button" class="f pill v5plant" data-plant="rainbow" data-say="種彩虹種子">種下去</button></div>' : '')+'</div>'
-    +'<div class="v5bagn">白、綠、藍、紫、金種子也可以拿去<button type="button" class="f pill" onclick="V4.go(\'dress\')" data-say="去公主衣帽間">公主衣帽間</button>換衣服，用掉就少了，兩邊自己選。</div>';
+  const chip = (c, n, K)=>'<button type="button" class="f v5chip2'+(n?'':' no')+'"'+(n?' data-plant="'+c+'"':'')+' data-say="'+(c==="rainbow"?"彩虹":K.n+"色")+'種子 '+n+' 顆'+(n?'，按一下種下去':'')+'" title="'+(c==="rainbow"?"彩虹":K.n+"色")+'種子"><span class="v5bagc'+(c==="rainbow"?" rb":"")+'" style="--c:'+(K?K.hex:"#fff")+'"></span><b>'+n+'</b></button>';
+  return '<span class="v5sbl">種子</span>'+D.COLOR_ORDER.map(c=>chip(c, C.seeds[c]||0, D.COLORS[c])).join("")+(C.rbSeed ? chip("rainbow", C.rbSeed, null) : '')
+    +'<button type="button" class="f v5chip2 help" data-seedhelp="1" data-say="種子說明">？</button>';
+}
+function seedHelp(){
+  const V = V4(), D = V.D;
+  V.openModal('<h3>種子怎麼用？</h3><p class="small">點上面的種子，就會種到空的花盆。去冒險練習，花盆就會慢慢長大。種什麼顏色，就長出什麼顏色的精靈。白、綠、藍、紫、金種子也可以拿去公主衣帽間換衣服。</p><table class="v5shelp">'
+    + D.COLOR_ORDER.map(c=>'<tr><td><span class="v5bagc" style="--c:'+D.COLORS[c].hex+'"></span> '+D.COLORS[c].n+'</td><td>'+D.COLORS[c].sp+'</td><td>'+FROM[c]+'</td></tr>').join("")
+    + '<tr><td><span class="v5bagc rb"></span> 彩虹</td><td>彩虹精靈</td><td>閃亮菇・連對 5 次</td></tr></table><div class="btns"><button type="button" class="f btn pri" id="v5ShOk" data-say="知道了">知道了</button></div>', "#v5ShOk");
+  const b = g("v5ShOk"); if(b) b.onclick = ()=>V.closeModal(true);
 }
 function starRow(){
   const s = S(); if(!s) return "";
@@ -25674,7 +25704,7 @@ function parent(d){
 
 function boot(){ window.addEventListener("keyup", e=>keyTrack(e), true); window.addEventListener("blur", ()=>{ for(const k in KD) KD[k] = 0; STALE = {}; }); buildOverlay(); hookField(); setTimeout(hookField, 1500); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-return {GROW, starRow, seedBag, linkSeeds, feedSprite, onXP, reportHTML, reportText, after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
+return {GROW, starRow, seedBag, seedHelp, linkSeeds, feedSprite, onXP, reportHTML, reportText, after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
 })();
 window.PV5 = PV5;
 
