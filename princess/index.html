@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5</title>
+<title>公主視界大冒險 V5.1</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1791,6 +1791,8 @@ body.v5q-on .v5hud{display:none}
 .v5lg{font-size:12px;padding:2px 6px;border-radius:8px;background:#ffe5e5}
 .v5lg.ok{background:#e3f6e3}
 .v5split{display:block;font-size:12px;color:#8a6a7e}
+.v5cute{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
+.v5av-bg .v5bg{opacity:.55}
 
 </style>
 </head>
@@ -14206,6 +14208,7 @@ body.v4-field #v4Rib{display:none}
 .v4 .fsc{background:rgba(255,253,248,.92);border-radius:14px;padding:5px 10px;font-size:15px;box-shadow:0 2px 8px rgba(80,50,30,.18);display:flex;align-items:center;gap:5px;border:3px solid transparent}
 .v4 .fsc i{width:14px;height:14px;border-radius:50%;background:var(--c);display:inline-block}
 .v4 .fsc b{font-size:19px}.v4 .fsc small{opacity:.6}
+.v4 .fsc var.fatk{font-style:normal;font-size:11px;color:#e8a41c;letter-spacing:-1px}
 .v4 .fsc kbd{font-family:inherit;font-size:11px;background:#efe3d3;border-radius:5px;padding:0 5px}
 .v4 .fsc.on{border-color:var(--c);transform:translateY(-3px)}
 .v4 .fsc.tot{background:#fff3c4}.v4 .fsc.sprout{background:#e2f5d4}
@@ -18730,11 +18733,11 @@ const V4Art = (function(){
 /* ===== 花帽精靈 V4：資料（顏色、寶物、第 1 世界 31 關） ===== */
 const V4Data = (function(){
   const COLORS = {
-    red:{n:"紅",sp:"莓莓",flower:"罌粟花",hex:"#E0574F",key:"1",skill:"敲淘氣菇力氣 ×2，不怕火花草叢"},
-    yellow:{n:"黃",sp:"金金",flower:"金鳳花",hex:"#E7AE2F",key:"2",skill:"丟得高，打得到泡泡菇、拿得到高台寶物，會開閃電花門"},
-    blue:{n:"藍",sp:"鈴鈴",flower:"風鈴草",hex:"#6C8FD6",key:"3",skill:"會游泳（露珠谷開放）"},
-    purple:{n:"紫",sp:"堇堇",flower:"紫羅蘭",hex:"#9B7BC8",key:"4",skill:"力氣大，一隻搬五隻份（珊瑚海灘開放）"},
-    white:{n:"白",sp:"雪雪",flower:"鈴蘭",hex:"#B8AE9F",key:"5",skill:"跑最快、會挖寶（雪糖山開放）"}
+    red:{n:"紅",sp:"莓莓",flower:"罌粟花",hex:"#E0574F",key:"1",atk:5,skill:"攻擊力★★★★★ 最強，不怕火花草叢"},
+    yellow:{n:"黃",sp:"金金",flower:"金鳳花",hex:"#E7AE2F",key:"2",atk:3,skill:"攻擊力★★★ 丟得高，打得到泡泡菇、拿得到高台寶物，會開閃電花門"},
+    blue:{n:"藍",sp:"鈴鈴",flower:"風鈴草",hex:"#6C8FD6",key:"3",atk:2,skill:"攻擊力★★ 會游泳（露珠谷開放）"},
+    purple:{n:"紫",sp:"堇堇",flower:"紫羅蘭",hex:"#9B7BC8",key:"4",atk:4,skill:"攻擊力★★★★ 力氣大，一隻搬五隻份（珊瑚海灘開放）"},
+    white:{n:"白",sp:"雪雪",flower:"鈴蘭",hex:"#B8AE9F",key:"5",atk:1,skill:"攻擊力★ 跑最快、會挖寶（雪糖山開放）"}
   };
   const COLOR_ORDER = ["red","yellow","blue","purple","white"];
   const STAGES = ["種子帽","花苞帽","盛開花帽","閃耀花仙"];
@@ -20615,9 +20618,16 @@ function action(){
   }
   throwOne();
 }
+function activeN(){ return G.sprites.filter(s=>s.state!=="lost").length; }
 function pluck(sp){
   const g = G;
   g.sprouts.splice(g.sprouts.indexOf(sp),1); g.scene.remove(sp.m);
+  if(activeN() >= (g.opts.teamMax||10)){
+    g.result.plucked.push({c:sp.c}); SFX.pluck(); burst(sp.pos, COL[sp.c], 10);
+    floatText(sp.pos, SPN[sp.c]+"先回基地等你！", "#4f9a35");
+    hintOnce("full10", "一次最多帶 "+(g.opts.teamMax||10)+" 隻精靈，新精靈先回基地，下次可以帶出來");
+    G.opts.onPluck && G.opts.onPluck(sp.c); return;
+  }
   const s = addSprite(sp.c, 0, sp.pos.clone(), "follow");
   s.vy = 6; s.pos.y = .2; s.state = "pop"; s.fresh = true;
   g.result.plucked.push({c:sp.c});
@@ -21038,7 +21048,7 @@ function guide(dt){
       if(d2(t.p, g.leader.pos) < 1.3){ t.got = true; g.scene.remove(t.m); spark(V(t.p.x,.6,t.p.z), 0xffe066); SFX.seed(); g.result.tiny = (g.result.tiny||0)+1;
         const n = g.result.tiny, all = g.tiny.length; floatText(t.p, "小星星 "+n+"/"+all, "#d39a12"); updGoals(); g.opts.onLoot && g.opts.onLoot({k:"star"});
         if(n>=all){ bigText("找到全部小星星！", "眼睛好厲害！送你花蜜"); dropNectar(V(g.leader.pos.x+1.2,0,g.leader.pos.z)); g.opts.say && g.opts.say("找到全部小星星！眼睛好厲害"); } } }); }
-  shinyStep(dt); prints(dt); chatter(dt); if(g.opts.lucky && !g.lkTold && g.intro<=0 && g.t>4 && g.sprites.some(s=>s.lucky)){ g.lkTold = 1; tip("今天的幸運精靈是"+SPN[g.opts.lucky]+"！頭上有小星星，力氣比平常大", 3.5); }
+  shinyStep(dt); prints(dt); chatter(dt); autoAtk(dt); if(g.opts.lucky && !g.lkTold && g.intro<=0 && g.t>4 && g.sprites.some(s=>s.lucky)){ g.lkTold = 1; tip("今天的幸運精靈是"+SPN[g.opts.lucky]+"！頭上有小星星，力氣比平常大", 3.5); }
   if(g.opts.ev && !g.xmTold && g.intro<=0 && g.t>10){ g.xmTold = 1; if(g.ents.some(e=>e.xgift && !e.done)) tip({xmas:"聖誕節快到了！森林裡藏了一個紅色禮物盒，找到它搬回家", cny:"新年快樂！場上藏了一個新年紅包盒，找到它搬回家", spring:"春天來了！場上藏了一顆春天彩蛋，找到它搬回家", summer:"夏天到了！場上有一顆大西瓜，找到它搬回家"}[g.opts.ev], 4.5); } bossHud(dt); ripples(dt); nectarStep(dt); ambient(dt); flies(dt); spotStep(dt); eventStep(dt);
   if(!g.guideM){
     const sh = new T3.Shape(); sh.moveTo(0,.9); sh.lineTo(.55,.2); sh.lineTo(.2,.2); sh.lineTo(.2,-.6); sh.lineTo(-.2,-.6); sh.lineTo(-.2,.2); sh.lineTo(-.55,.2); sh.lineTo(0,.9);
@@ -21375,7 +21385,7 @@ function hit(s, e){
     }
     return;
   }
-  const dmg = (s.c==="red" ? 2 : s.c==="purple" ? 1.6 : 1) * (1 + s.st*.25) * (e.sleep ? 2 : 1) * (s.rb ? 1.5 : 1) * (s.lucky ? 1.3 : 1);
+  const dmg = (ATK[s.c]||1) * (G.opts.atkMul||1) * (1 + s.st*.25) * (e.sleep ? 2 : 1) * (s.rb ? 1.5 : 1) * (s.lucky ? 1.3 : 1);
   e.hp -= dmg; SFX.hit();
   if(e.sleep && e.k==="mush"){ e.sleepHits = (e.sleepHits||0)+1; if(e.sleepHits > 6){ wake(e); } }
   burst(V(s.pos.x*.5+e.pos.x*.5, s.pos.y+.3, s.pos.z*.5+e.pos.z*.5), Math.random()<.5?0xffffff:COL[s.c], 1, .75);
@@ -21637,7 +21647,9 @@ function updLost(e, dt){
   if(blockedByPenAt(e.pos)) return;
   if(d2(e.pos, L.pos) < 7){
     e.done = true; g.prog.done[e.id] = true;
-    e.group.forEach(s=>{ s.state = "follow"; s.lostOf = null; s.rescued = true; setFace(s.m.userData.face,"happy"); s.vy = 4; });
+    e.group.forEach(s=>{ s.lostOf = null; s.rescued = true;
+      if(g.sprites.filter(q=>q.state!=="lost").length >= (g.opts.teamMax||10)){ g.scene.remove(s.m); g.sprites.splice(g.sprites.indexOf(s),1); floatText(s.pos, "先回基地囉", "#4f9a35"); return; }
+      s.state = "follow"; setFace(s.m.userData.face,"happy"); s.vy = 4; });
     e.group.forEach(s=>{ g.result.rescued[s.c] = (g.result.rescued[s.c]||0)+1; });
     SFX.calm(); burst(V(e.pos.x,1,e.pos.z), 0xF2C14E, 16);
     const blue = e.group.some(s=>s.c==="blue") && !g.sprites.some(s=>s.c==="blue" && !e.group.includes(s));
@@ -21933,12 +21945,34 @@ function newThings(g){
   try{ localStorage.setItem(key, JSON.stringify(seen)); }catch(e){}
 }
 function bigText(t, sub){ bigShow('<b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')); }
+const ATK = {red:2, purple:1.6, yellow:1.3, blue:1.15, white:1};
+const ATKS = {red:5, purple:4, yellow:3, blue:2, white:1};
+/* V5.1：精靈自動出擊。公主走近淘氣菇，跟著的精靈會自己衝過去敲（攻擊力高的先上），丟精靈還是可以更快 */
+function autoAtk(dt){
+  const g = G; if(!g || g.intro>0 || g.ended || (g.tutor>=0 && g.tutor<5)) return;
+  const L = g.leader;
+  g.aaT = (g.aaT||0) - dt; if(g.aaT>0) return; g.aaT = .75;
+  const fol = g.sprites.filter(s=>s.state==="follow" && !s.fresh); if(fol.length<2) return;
+  const tgt = g.ents.filter(e=>e.k==="mush" && !e.calm && !e.done && e.hp>0 && e.m && e.m.visible!==false && !e.sleep && d2(e.pos,L.pos)<6.5).sort((a,b)=>d2(a.pos,L.pos)-d2(b.pos,L.pos))[0];
+  if(!tgt) return;
+  const busy = g.sprites.filter(s=>(s.state==="work" && s.task && s.task.e===tgt) || (s.state==="fly" && s.fly && s.fly.tgt===tgt)).length;
+  if(busy >= Math.max(3, Math.ceil((fol.length+busy)*.7))) return;
+  const pool = fol.filter(s=>!tgt.needs || s.c===tgt.needs); if(!pool.length) return;
+  pool.sort((a,b)=>(ATK[b.c]||1)-(ATK[a.c]||1) || d2(a.pos,tgt.pos)-d2(b.pos,tgt.pos));
+  const s = pool[0];
+  if(g.opts.onEngage) g.opts.onEngage(tgt);
+  const a = Math.random()*Math.PI*2, rr = (tgt.rad||.6)*.6, to = V(tgt.pos.x+Math.sin(a)*rr, 0, tgt.pos.z+Math.cos(a)*rr);
+  const from = V(s.pos.x, .3, s.pos.z); s.pos.copy(from);
+  s.fly = {from, to, t:0, dur:.45+d2(from,to)*.05, high:1.3, tgt}; s.state = "fly"; s.task = null; setFace(s.m.userData.face, "happy");
+  if(!g.aaTold){ g.aaTold = 1; tip("精靈看到淘氣菇會自己衝上去敲！紅色攻擊力最強", 3.5); }
+  updSquad();
+}
 function updSquad(){
   const g = G; if(!g) return;
   const by = {}; let tot = 0, fol = 0;
   g.sprites.forEach(s=>{ if(s.state==="lost") return; tot++; by[s.c] = by[s.c]||{a:0,f:0}; by[s.c].a++; if(s.state==="follow"){ by[s.c].f++; fol++; } });
   const el = g.host.querySelector("#fSq");
-  el.innerHTML = ORDER.filter(c=>by[c]).map(c=>'<span class="fsc'+(c===g.selColor?" on":"")+'" style="--c:#'+new T3.Color(COL[c]).getHexString()+'"><i></i><em>'+SPN[c]+' </em><b>'+by[c].f+'</b><small>/'+by[c].a+'</small><kbd>'+(ORDER.indexOf(c)+1)+'</kbd></span>').join("")
+  el.innerHTML = ORDER.filter(c=>by[c]).map(c=>'<span class="fsc'+(c===g.selColor?" on":"")+'" style="--c:#'+new T3.Color(COL[c]).getHexString()+'"><i></i><em>'+SPN[c]+' </em><var class="fatk">'+"★".repeat(ATKS[c])+'</var><b>'+by[c].f+'</b><small>/'+by[c].a+'</small><kbd>'+(ORDER.indexOf(c)+1)+'</kbd></span>').join("")
     + '<span class="fsc tot"><em>跟著我 </em><u>跟著 </u><b>'+fol+'</b><em> 隻</em></span>' + (g.sprouts.length?'<span class="fsc sprout">等著被拔 <b>'+g.sprouts.length+'</b></span>':'');
 }
 function updGoals(){
@@ -22887,7 +22921,20 @@ function rBrief(id){
   rib([["arrows","移動"],["space","選擇"],["esc","回地圖"]]);
   say(elderTalk, 300);
 }
+/* V5.1：一次最多帶 10 隻；自動配隊先每種顏色帶 1 隻，再補這關需要的顏色，剩下依攻擊力輪流加 */
+function tcap(){ return Math.max(1, Math.min(C.cap||10, SET.teamMax||10)); }
+function atkMul(){ const l = prLv(); return 1 + (l>=4?.1:0) + (l>=6?.1:0) + D.WORLDS.filter(w=>worldDone(w.id)).length*.05; }
 function autoTeam(lv){
+  const team = {}; let left = tcap();
+  const byAtk = (a,b)=>(COLORS[b].atk||1)-(COLORS[a].atk||1);
+  const own = CO.filter(c=>cnt(c)>0);
+  const rec = lv.rec.filter(c=>cnt(c)>0);
+  rec.concat(own.filter(c=>!rec.includes(c)).sort(byAtk)).forEach(c=>{ if(left>0){ team[c] = 1; left--; } });
+  rec.forEach(c=>{ const n = Math.min(2, cnt(c)-(team[c]||0), left); if(n>0){ team[c] += n; left -= n; } });
+  for(let k=0;k<40 && left>0;k++){ let add = false; own.slice().sort(byAtk).forEach(c=>{ if(left>0 && (team[c]||0)<cnt(c)){ team[c] = (team[c]||0)+1; left--; add = true; } }); if(!add) break; }
+  return team;
+}
+function autoTeamOld(lv){
   const team = {}; let left = C.cap;
   const order = lv.rec.concat(CO.filter(c=>!lv.rec.includes(c)));
   const per = Math.max(1, Math.floor(C.cap/Math.max(1,lv.rec.filter(c=>cnt(c)>0).length)));
@@ -22905,15 +22952,15 @@ function rTeam(arg){
       +'<b class="tc">'+n+'</b><small class="th">／'+cnt(c)+(Math.min(n, C.squad.filter(x=>x.c===c&&x.rb).length)?'<i class="rbn">含彩虹 '+Math.min(n, C.squad.filter(x=>x.c===c&&x.rb).length)+'</i>':'')+'</small>'
       +'<button type="button" class="f rb" data-c="'+c+'" data-d="1" data-say="多一隻'+COLORS[c].n+'精靈">＋</button></div>';
   }).join("");
-  root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4TmBack" data-say="返回">← 返回</button><span class="bt">配隊：最多帶 '+C.cap+' 隻</span></div>'
-    +'<div class="team">'+rows+'<div class="ttot">隊伍 <b>'+total+'</b> / '+C.cap+' 隻</div>'
+  root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4TmBack" data-say="返回">← 返回</button><span class="bt">配隊：最多帶 '+tcap()+' 隻　<small>顏色不同，攻擊力不同</small></span></div>'
+    +'<div class="team">'+rows+'<div class="ttot">隊伍 <b>'+total+'</b> / '+tcap()+' 隻</div>'
     +'<button type="button" class="f btn pri" id="v4TmGo" data-say="出發">出發！</button></div>';
   const back = ()=>go("brief", arg.id);
   g("v4TmBack").onclick = back;
   root.querySelectorAll(".rb").forEach(b=>b.onclick = ()=>{
     const c = b.dataset.c, d = +b.dataset.d, cur = team[c]||0;
     const nv = clamp(cur+d, 0, cnt(c));
-    if(d>0 && total>=C.cap){ note("隊伍滿了，最多 "+C.cap+" 隻"); return; }
+    if(d>0 && total>=tcap()){ note("隊伍滿了，一次最多帶 "+tcap()+" 隻"); return; }
     team[c] = nv; const keep = b.dataset.c+b.dataset.d;
     go("team", arg); FM.focus(g("v4-team").querySelector('[data-c="'+c+'"][data-d="'+d+'"]'));
   });
@@ -23220,7 +23267,7 @@ function finishLevel(){
     G.seeds = seeds;
     if(firstClear){
       s.cleared = true; C.col.sticker[lv.id] = today(); questProg("clear",1);
-      if(lv.type==="B"){ C.cap += 10; lines.push("隊伍上限增加到 "+C.cap+" 隻！"); }
+      if(lv.type==="B"){ C.cap += 10; lines.push("打敗頭目！精靈們的攻擊力變強了"); }
     }else questProg("clear",1);
   }
   const oldStars = s.stars||0;
@@ -23380,9 +23427,9 @@ const PRLV = [
   {s:0, n:"見習公主", r:"開始冒險"},
   {s:3, n:"小星公主", r:"走路會留下閃亮腳步"},
   {s:8, n:"花環公主", r:"腳下出現粉紅光環"},
-  {s:15, n:"勇敢公主", r:"隊伍可以多帶 5 隻精靈"},
+  {s:15, n:"勇敢公主", r:"精靈攻擊力 +10%"},
   {s:25, n:"小仙子公主", r:"長出粉紅仙子翅膀"},
-  {s:38, n:"森林公主", r:"隊伍再多帶 5 隻精靈"},
+  {s:38, n:"森林公主", r:"精靈攻擊力再 +10%"},
   {s:55, n:"金翅公主", r:"翅膀變成金色"},
   {s:75, n:"閃耀公主", r:"蘑菇粉 +20"},
   {s:100, n:"彩虹公主", r:"翅膀變成彩虹色"},
@@ -23677,6 +23724,7 @@ function rAction(arg){
   const team = arg.team || C.lastTeam || autoTeam(lv);
   for(const c in team){ team[c] = Math.min(team[c], cnt(c)); if(!team[c]) delete team[c]; }
   if(!Object.keys(team).length) Object.assign(team, autoTeam(lv));
+  if(Object.values(team).reduce((a,b)=>a+b,0) > tcap()){ for(const c in team) delete team[c]; Object.assign(team, autoTeam(lv)); }
   const daySec = Math.min(s.day || dayFor(60), dayFor(60));
   s.fp = s.fp || {};
   const firstVisit = s.visits<=1;
@@ -23687,7 +23735,7 @@ function rAction(arg){
   FLD = {lv, s, firstVisit, startedCleared:s.cleared};
   if(window.PV5) try{ PV5.runStart(lv, gameFor(lv)); }catch(e){ console.error(e); }
   V4Field.start(root, {lv, prog:s.fp, daySec, squad:pickSquad(team), colors:lv.colorsAvail, treasures:tr,
-    look: lookNow(), child: CID, advN: (C.advN||0)+1, lucky: luckyColor(), ev: (()=>{ const e = evNow(); return e && (WARD.some(x=>x.ev===e && !C.ward[x.id]) || (C.advN||0)%3===0) ? e : null; })(), world: lv.world||1, worldName: (D.WORLDS.find(w=>w.id===(lv.world||1))||{}).name, tutorial: lv.world===1 && lv.n===1 && !s.cleared, music: SET.music!==false, diff: SET.fieldDiff||1,
+    look: lookNow(), child: CID, teamMax: tcap(), atkMul: atkMul(), advN: (C.advN||0)+1, lucky: luckyColor(), ev: (()=>{ const e = evNow(); return e && (WARD.some(x=>x.ev===e && !C.ward[x.id]) || (C.advN||0)%3===0) ? e : null; })(), world: lv.world||1, worldName: (D.WORLDS.find(w=>w.id===(lv.world||1))||{}).name, tutorial: lv.world===1 && lv.n===1 && !s.cleared, music: SET.music!==false, diff: SET.fieldDiff||1,
     noSunset: advMin()===0,
     introSub: arg.fresh ? "看清楚題目，種子就會變亮！"+(advMin()===0 ? "今天不限時！" : "冒險時間 "+Math.round(daySec/60)+" 分鐘！") : null,
     itemSvg:(id)=>{ const T = D.TREASURES[id]; return T ? snapImg("tr", T.t, T.c) : ""; },
@@ -23754,7 +23802,7 @@ function fieldEnd(res){ totInit();
   const lines = [];
   if(goalDone){
     for(const c in lv.seeds){ const n = firstClear ? lv.seeds[c] : Math.max(1, Math.floor(lv.seeds[c]/2)); C.seeds[c] += n; G2.seeds[c] = n; }
-    if(firstClear){ s.cleared = true; C.col.sticker[lv.id] = today(); C.hopFrom = lv.id; if(lv.type==="B"){ C.cap += 10; lines.push("隊伍上限增加到 "+C.cap+" 隻！");
+    if(firstClear){ s.cleared = true; C.col.sticker[lv.id] = today(); C.hopFrom = lv.id; if(lv.type==="B"){ C.cap += 10; lines.push("打敗頭目！精靈們的攻擊力變強了");
         const nw = (lv.world||1)+1; if(worldOpen(nw)){ G2.newWorld = nw; C.mapW = nw; } } }
     if(firstClear && (lv.type==="B" || lv.id==="w1-05")){ C.rbSeed = (C.rbSeed||0)+1; lines.push("得到一顆彩虹種子！種在基地會長出稀有的彩虹精靈"); }
     questProg("clear",1);
@@ -24449,15 +24497,47 @@ function crop(inner, box, w, h, cls){
 }
 function charm(){ const s = S(); if(!s) return 0; return D5.CATS.reduce((a,c)=>{ const id = s.wear[c.id], it = D5.BY[id]; return a + (it && !it.none ? (s.own[id]||1) : 0); }, 0); }
 function ringFor(c){ return c>=45 ? "conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)" : c>=32 ? "linear-gradient(135deg,#fff1b8,#f2b51f,#fff1b8)" : c>=22 ? "linear-gradient(135deg,#ffffff,#b9c3cc,#ffffff)" : "linear-gradient(135deg,#ffd0e4,#ff8fb8)"; }
-/* 大頭貼：圓形、看得到臉、頭飾、耳環、項鍊 */
+/* 大頭貼（V5.1）：用遊戲裡那位可愛的 Q 版公主，禮服顏色跟著衣帽間換 */
+const CUTE = {};
+function rgb2hsl(r,g2,b){ const mx = Math.max(r,g2,b), mn = Math.min(r,g2,b); let h = 0, s = 0; const l = (mx+mn)/2;
+  if(mx!==mn){ const d = mx-mn; s = l>.5 ? d/(2-mx-mn) : d/(mx+mn); h = mx===r ? (g2-b)/d+(g2<b?6:0) : mx===g2 ? (b-r)/d+2 : (r-g2)/d+4; h /= 6; } return [h,s,l]; }
+function hsl2rgb(h,s,l){ if(!s) return [l,l,l]; const q = l<.5 ? l*(1+s) : l+s-l*s, p = 2*l-q;
+  const f = t=>{ t = (t+1)%1; return t<1/6 ? p+(q-p)*6*t : t<1/2 ? q : t<2/3 ? p+(q-p)*(2/3-t)*6 : p; }; return [f(h+1/3), f(h), f(h-1/3)]; }
+function tintCute(c, w, h, hex){
+  const id = c.getImageData(0,0,w,h), d = id.data;
+  const th = rgb2hsl(((hex>>16)&255)/255, ((hex>>8)&255)/255, (hex&255)/255); const y0 = Math.floor(h*.445); /* 從下巴以下才換色，臉頰和嘴巴保持原色 */
+  for(let y=y0; y<h; y++) for(let x=0; x<w; x++){ const i = (y*w+x)*4; if(d[i+3]<8) continue;
+    const [hh,s,l] = rgb2hsl(d[i]/255, d[i+1]/255, d[i+2]/255), deg = hh*360;
+    if(!(deg>250 || deg<8) || s<.16 || l<.12) continue;
+    const ns = Math.min(1, s*(th[1]/.62)), nl = Math.min(.97, Math.max(.06, l + (th[2]-.74)*.85));
+    const rgb = hsl2rgb(th[0], ns, nl); d[i] = rgb[0]*255; d[i+1] = rgb[1]*255; d[i+2] = rgb[2]*255; }
+  c.putImageData(id,0,0);
+}
+function cuteBase(){ if(CUTE.base!==undefined) return CUTE.base; let u = ""; try{ u = (window.V4IMG && V4IMG.pr_yay) || ""; }catch(e){} return CUTE.base = blobURL(u); }
+function cuteURL(hex){
+  const base0 = cuteBase(); if(!base0) return "";
+  if(hex==null || hex===0xF4A6B8) return base0;
+  const key = "h"+hex; if(CUTE[key]) return CUTE[key];
+  CUTE[key] = base0;
+  const im = new Image();
+  im.onload = ()=>{ try{
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth||im.width; cv.height = im.naturalHeight||im.height;
+    const c = cv.getContext("2d"); if(!c) return; c.drawImage(im,0,0); tintCute(c, cv.width, cv.height, hex);
+    cv.toBlob(b=>{ if(!b) return; CUTE[key] = URL.createObjectURL(b); document.querySelectorAll('img.v5cute[data-k="'+key+'"]').forEach(x=>{ x.src = CUTE[key]; }); }, "image/png");
+  }catch(e){} };
+  im.src = base0;
+  return CUTE[key];
+}
 function avatar(size, wear){
   const s = S(); if(!s) return "";
   wear = wear || s.wear;
-  const bgIt = D5.BY[wear.bg];
-  const inner = princessHTML(wear, {noBg:true});
-  const c = charm();
+  const d = D5.BY[wear.dress], hex = d && d.hex!=null ? d.hex : null, key = hex==null || hex===0xF4A6B8 ? "base" : "h"+hex;
+  const u = cuteURL(hex), bgIt = D5.BY[wear.bg], c = charm();
+  const sc = (size-8)/296; /* 原圖 380×512，取頭到胸口 x 42–338、y 0–296 */
   return '<span class="v5av" style="width:'+size+'px;height:'+size+'px;--ring:'+ringFor(c)+'">'
-    +'<span class="v5av-in">'+(bgIt?'<span class="v5av-bg">'+bgLayer(bgIt)+'</span>':'')+crop(inner, [330,20,790,500], size-8, size-8)+'</span></span>';
+    +'<span class="v5av-in">'+(bgIt?'<span class="v5av-bg">'+bgLayer(bgIt)+'</span>':'')
+    +(u?'<img class="v5cute" data-k="'+key+'" src="'+u+'" alt="" draggable="false" style="width:'+(380*sc).toFixed(1)+'px;height:'+(512*sc).toFixed(1)+'px;left:'+(-42*sc).toFixed(1)+'px;top:'+(4*sc).toFixed(1)+'px">':'')
+    +'</span></span>';
 }
 
 /* ---------------- 眼力題 ---------------- */
