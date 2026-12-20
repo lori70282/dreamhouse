@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.7</title>
+<title>公主視界大冒險 V5.8</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1842,6 +1842,8 @@ body.v5t-on .v5hud{display:none}
 .v5rt tr.cur td{background:#fff3d6}
 .v5tg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:800;background:#eee;color:#666}
 .v5tg.ok{background:#dff5dc;color:#2e7d32}.v5tg.mid{background:#fff1c9;color:#8a6200}.v5tg.no{background:#ffe0e0;color:#b3261e}
+.v5range{background:#fff6fb;border:3px solid #f6b6d8;border-radius:18px;padding:8px 14px 12px;margin-bottom:12px}
+.v5range h3{margin:6px 0;color:#c2437a}
 
 </style>
 </head>
@@ -24552,6 +24554,8 @@ const LS = "pv-v5-settings";
 const DEF = {adaptive:true, minLv:1, maxLv:25, start:0, strike:true, maxQ:4, price:1, starQ:true, throwQ:true, eyeMode:"both"};
 let PS = Object.assign({}, DEF);
 try{ Object.assign(PS, JSON.parse(localStorage.getItem(LS)||"{}")); }catch(e){}
+/* V5.8：練習等級範圍預設保守（1～18 級），所有題目（含種子品相加減級）都不會超出範圍；手機平板預設自動估算螢幕 */
+if(PS.v58!==1){ PS.v58 = 1; if(PS.minLv===1 && PS.maxLv===25) PS.maxLv = 18; if(!PS.screen) PS.screen = "auto"; try{ localStorage.setItem(LS, JSON.stringify(PS)); }catch(e){} }
 function saveSet(){ try{ localStorage.setItem(LS, JSON.stringify(PS)); }catch(e){} }
 
 /* ---------------- 孩子的 V5 資料（存在花帽精靈的存檔裡，一起匯出匯入） ---------------- */
@@ -24775,7 +24779,19 @@ function makeQ(type){
   }
   Q.last = q.stim; return q;
 }
-function sizePx(lv){ try{ return SizeManager.sizePx(lv, state.settings.calib, state.settings.multiplier); }catch(e){ return 160*Math.pow(.8235, lv-1)*3; } }
+function isSmallDev(){ const m = Math.min(innerWidth||1000, innerHeight||800), M = Math.max(innerWidth||1000, innerHeight||800); return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"") || ((navigator.maxTouchPoints||0) > 0 && M < 1400 && m < 1000); }
+/* 手機平板而且沒實測、螢幕設定卻是大電視：用這台裝置的一般大小估算（手機約 6.3、平板約 5.2 CSS 像素／mm），不然視標會小 3～4 倍 */
+function devCal(){
+  let cal = null; try{ cal = state.settings.calib; }catch(e){}
+  if(!cal) return cal;
+  if(PS.screen!=="calib" && !cal.measured && isSmallDev() && (cal.tvInch||0) >= 24){
+    const m = Math.min(innerWidth||1000, innerHeight||800);
+    return Object.assign({}, cal, {measured:true, pxPerMm: m < 500 ? 6.3 : 5.2, distance: m < 500 ? .4 : .5, est:"dev"});
+  }
+  return cal;
+}
+function sizePx(lv){ try{ return SizeManager.sizePx(lv, devCal(), state.settings.multiplier); }catch(e){ return 160*Math.pow(.8235, lv-1)*3; } }
+function inRange(lv){ return clamp(Math.round(lv), PS.minLv, PS.maxLv); }
 function optoHTML(q, px){
   try{
     if(q.type==="landolt") return Optotype.landolt(q.stim, px);
@@ -24819,7 +24835,7 @@ function closeOverlay(){
   document.body.classList.remove("v5q-on");
   Q.open = false; Q.job = null; Q.cur = null; Q.lock = false;
 }
-function lvFor(target){ return clamp(Math.round(curL()) + (OFF[target]||0), 1, 25); }
+function lvFor(target){ return inRange(Math.round(curL()) + (OFF[target]||0)); }
 /* V5.5：只有孩子真的按下去才算作答。
    - 題目出現時已經按著的鍵（例如還按著走路的方向鍵）要先放開，再按一次才算
    - 按著不放自己重複送出的鍵不算（有些電視遙控器不會標示「重複」，所以用有沒有放開來判斷）
@@ -24837,8 +24853,9 @@ function ask(lv){
   const q = makeQ(qType()); q.lv = lv; q.target = job.kind==="loot" ? job.tier+1 : 0; q.t0 = performance.now();
   const card = g("v5qCard"), cw = card ? Math.min(card.clientWidth||400, card.clientHeight||400) : 400;
   const maxPx = Math.max(60, cw*.78);
-  while(sizePx(q.lv) > maxPx && q.lv<25) q.lv++;
-  q.px = sizePx(q.lv);
+  q.lv = inRange(q.lv);
+  while(sizePx(q.lv) > maxPx && q.lv<PS.maxLv) q.lv++;
+  q.px = Math.min(sizePx(q.lv), maxPx);
   Q.cur = q; Q.lock = false;
   g("v5qLad").innerHTML = ladder(job);
   g("v5qOpt").innerHTML = optoHTML(q, q.px);
@@ -24978,10 +24995,10 @@ function throwQ(e, cb){
   TQ.open = true; TQ.cb = cb; TQ.e = e; TQ.lock = false;
   pauseField();
   const el = g("v5t"); el.hidden = false; document.body.classList.add("v5t-on");
-  const q = makeQ(qType()); q.lv = clamp(Math.round(curL()), 1, 25); q.t0 = performance.now(); q.target = 0;
+  const q = makeQ(qType()); q.lv = inRange(curL()); q.t0 = performance.now(); q.target = 0;
   const card = g("v5tCard"), cw = card ? Math.min(card.clientWidth||300, card.clientHeight||300) : 300;
-  while(sizePx(q.lv) > Math.max(50, cw*.8) && q.lv<25) q.lv++;
-  q.px = sizePx(q.lv); TQ.q = q;
+  while(sizePx(q.lv) > Math.max(50, cw*.8) && q.lv<PS.maxLv) q.lv++;
+  q.px = Math.min(sizePx(q.lv), Math.max(50, cw*.8)); TQ.q = q;
   g("v5tOpt").innerHTML = optoHTML(q, q.px); g("v5tFb").hidden = true; g("v5tHelp").disabled = false;
   const A = g("v5tAns");
   if(q.type==="lea") A.innerHTML = '<div class="v5a4 sm">'+LEA.map(s=>'<button type="button" class="v5ab" data-a="'+s.id+'">'+Optotype.lea(s.id, 44)+'<small>'+s.k+'</small></button>').join("")+'</div>';
@@ -25362,7 +25379,7 @@ function xpEnd(lines, cleared){
 /* ---------------- V5.4 家長眼力報表 ---------------- */
 function weekKey(d){ d = d ? new Date(d) : new Date(); const k = (d.getDay()+6)%7; d.setDate(d.getDate()-k); return today(d); }
 const EYEN = {both:"雙眼", L:"左眼（遮右眼）", R:"右眼（遮左眼）"};
-function calNow(){ try{ return state.settings.calib; }catch(e){ return null; } }
+function calNow(){ return devCal(); }
 function mulNow(){ try{ return state.settings.multiplier||1; }catch(e){ return 1; } }
 function lvInfo(lv){
   const cal = calNow(), mul = mulNow();
@@ -25387,10 +25404,11 @@ function winTab(eye, days){
 function reportHTML(){
   const s = S(), cal = calNow() || {}, mul = mulNow();
   let ppm = 0; try{ ppm = SizeManager.pxPerMm(cal); }catch(e){}
-  const small = Math.min(innerWidth||1000, innerHeight||800) < 700 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
+  const small = isSmallDev();
   const warn = [];
-  if(!cal.measured) warn.push("螢幕還沒有用信用卡框實際量過，現在是用「"+(cal.tvInch||"?")+" 吋、"+(cal.resW||"?")+" 像素寬」估算的，換算可能差很多。請到設定的「螢幕校正」量一次。");
-  if(small && (cal.tvInch||0)>=24) warn.push("這台看起來是手機或平板，但螢幕設定是 "+cal.tvInch+" 吋。若孩子用這台玩，視標實際大小和換算都會不準；請在這台裝置上重新設定螢幕尺寸和距離，或用信用卡框量一次。");
+  if(cal.est==="dev") warn.push("這台是手機或平板，螢幕設定卻是 "+cal.tvInch+" 吋電視，而且沒用信用卡框量過。現在先用這台裝置的一般大小估算（1 mm ≈ "+cal.pxPerMm+" px），換算視力時距離當成 "+Math.round(cal.distance*100)+" 公分。要準確，請在這台裝置的設定裡用信用卡框量一次，並填實際距離。");
+  else if(!cal.measured) warn.push("螢幕還沒有用信用卡框實際量過，現在是用「"+(cal.tvInch||"?")+" 吋、"+(cal.resW||"?")+" 像素寬」估算的，換算可能差很多。請到設定的「螢幕校正」量一次。");
+  if(cal.est!=="dev" && small && (cal.tvInch||0)>=24) warn.push("這台看起來是手機或平板，但螢幕設定是 "+cal.tvInch+" 吋。若孩子用這台玩，視標實際大小和換算都會不準；請在這台裝置上重新設定螢幕尺寸和距離，或用信用卡框量一次。");
   const eyes = Object.keys(s.eye.st).filter(e=>Object.keys(s.eye.st[e]).length);
   if(!eyes.length) eyes.push(PS.eyeMode||"both");
   const lvs = new Set(); eyes.forEach(e=>Object.keys(s.eye.st[e]||{}).forEach(k=>lvs.add(+k)));
@@ -25451,7 +25469,14 @@ function parent(d){
     .map(([dt,x])=>'<tr><td>'+dt+'</td><td>'+x.n+'</td><td>'+(x.n?Math.round(x.ok/x.n*100):0)+'%</td><td>'+(x.n?(x.lv/x.n).toFixed(1):"-")+'</td><td>'+(x.best||"-")+'</td><td>'+(x.help||0)+'</td></tr>').join("");
   const recent = s.eye.log.slice(-24).reverse().map(r=>'<span class="v5lg '+(r[3]?"ok":"no")+'">'+(TYPE_NAME[r[1]]||r[1])+' 第'+r[2]+'級'+(r[5]?'（放大）':'')+'</span>').join("");
   const box = document.createElement("div"); box.className = "v5par"; box.id = "v5Par";
-  box.innerHTML = '<h3>眼力報表</h3>'
+  const rg = lv=>{ const i = lvInfo(lv); return '第 '+lv+' 級：高 '+i.mm.toFixed(1)+' mm、畫面上約 '+Math.round(sizePx(lv))+' px'+(i.va?'、約當視力 '+fva(i.va):''); };
+  box.innerHTML = '<div class="v5range"><h3>練習等級範圍（最重要的設定）</h3>'
+    +'<p>所有眼力題都只會在這個範圍裡出題：自動調整、種子品相加減級、手機上畫面放不下時，都不會超出範圍。等級越大視標越小。</p>'
+    +'<div class="v4pg"><label class="v4pbig">最小（最大的字）<input type="number" id="v5pMin" min="1" max="25" value="'+PS.minLv+'" style="width:5em"> 級</label>'
+    +'<label class="v4pbig">最大（最小的字，不會超過）<input type="number" id="v5pMax" min="1" max="25" value="'+PS.maxLv+'" style="width:5em"> 級</label></div>'
+    +'<p class="muted">目前範圍 <b>'+PS.minLv+'～'+PS.maxLv+' 級</b>。'+rg(PS.minLv)+'；'+rg(PS.maxLv)+'。要固定在一級，就把兩個數字填一樣（例如 20 和 20）。要在 19～21 之間浮動，就填 19 和 21。</p>'
+    +'<button class="btn primary" id="v5pRangeSave" type="button">儲存範圍</button></div>'
+    +'<h3>眼力報表</h3>'
     +'<div class="v4pg"><label class="v4pbig">現在用哪隻眼睛玩（之後的題目會記在這裡）<select id="v5pEye">'+Object.entries(EYEN).map(([k,n])=>'<option value="'+k+'"'+(k===(PS.eyeMode||"both")?" selected":"")+'>'+n+'</option>').join("")+'</select></label></div>'
     +'<p class="muted">有遮眼訓練時，開始前在這裡選好，報表會把左眼、右眼、雙眼分開算。</p>'
     + reportHTML()
@@ -25461,7 +25486,7 @@ function parent(d){
     +'<div class="v4pg">'
     +'<label>起始等級（自動調整的起點）<input type="number" id="v5pStart" min="1" max="25" value="'+(PS.start||"")+'" placeholder="跟首頁的等級一樣"></label>'
     +'<label><input type="checkbox" id="v5pAd"'+(PS.adaptive?" checked":"")+'> 自動調整眼力等級（目前 <b>'+curL().toFixed(1)+'</b> 級）</label>'
-    +'<label>等級範圍<input type="number" id="v5pMin" min="1" max="25" value="'+PS.minLv+'" style="width:4em"> ～ <input type="number" id="v5pMax" min="1" max="25" value="'+PS.maxLv+'" style="width:4em"></label>'
+    +'<label>螢幕大小怎麼算<select id="v5pScr"><option value="auto"'+(PS.screen!=="calib"?" selected":"")+'>自動（手機平板沒量過時，用這台裝置估算）</option><option value="calib"'+(PS.screen==="calib"?" selected":"")+'>一律用螢幕校正的設定</option></select></label>'
     +'<label><input type="checkbox" id="v5pStrike"'+(PS.strike?" checked":"")+'> 魔法一擊（第一次丟向淘氣菇時出一題）</label>'
     +'<label><input type="checkbox" id="v5pThrowQ"'+(PS.throwQ?" checked":"")+'> 每次丟精靈都先答一題（答對丟 2 隻、答錯丟 1 隻）</label>'
     +'<label><input type="checkbox" id="v5pStarQ"'+(PS.starQ?" checked":"")+'> 撿到小星星也出題</label>'
@@ -25474,11 +25499,12 @@ function parent(d){
     +'<p class="muted">最近的題目（綠＝答對）：</p><div class="v5lgs">'+(recent||"還沒有紀錄")+'</div>';
   const old = g("v5Par"); if(old) old.remove();
   d.appendChild(box);
+  g("v5pRangeSave").onclick = ()=>{ const a = clamp(parseInt(g("v5pMin").value,10)||1,1,25), b = clamp(parseInt(g("v5pMax").value,10)||a, a, 25); PS.minLv = a; PS.maxLv = b; const s0 = S(); if(s0 && s0.eye.L!=null) s0.eye.L = clamp(s0.eye.L, a, b); saveSet(); save(); parent(d); note("練習範圍："+a+"～"+b+" 級"); };
   g("v5pEye").onchange = ()=>{ PS.eyeMode = g("v5pEye").value; saveSet(); note("之後的題目記在："+EYEN[PS.eyeMode]); };
   g("v5pCopy").onclick = ()=>{ const t = reportText(); try{ navigator.clipboard.writeText(t).then(()=>note("已複製報表文字"), ()=>prompt("複製下面的文字", t)); }catch(e){ prompt("複製下面的文字", t); } };
   g("v5pSave").onclick = ()=>{
     const v = id=>parseInt(g(id).value,10);
-    PS.start = clamp(v("v5pStart")||0, 0, 25); PS.adaptive = g("v5pAd").checked; PS.minLv = clamp(v("v5pMin")||1,1,25); PS.maxLv = clamp(v("v5pMax")||25, PS.minLv, 25);
+    PS.start = clamp(v("v5pStart")||0, 0, 25); PS.adaptive = g("v5pAd").checked; PS.screen = g("v5pScr").value;
     PS.strike = g("v5pStrike").checked; PS.throwQ = g("v5pThrowQ").checked; PS.starQ = g("v5pStarQ").checked; PS.maxQ = +g("v5pMaxQ").value; PS.price = +g("v5pPrice").value;
     saveSet(); parent(d); note("V5 設定已儲存");
   };
