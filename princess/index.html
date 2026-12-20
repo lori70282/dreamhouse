@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.8</title>
+<title>公主視界大冒險 V5.9</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1844,6 +1844,17 @@ body.v5t-on .v5hud{display:none}
 .v5tg.ok{background:#dff5dc;color:#2e7d32}.v5tg.mid{background:#fff1c9;color:#8a6200}.v5tg.no{background:#ffe0e0;color:#b3261e}
 .v5range{background:#fff6fb;border:3px solid #f6b6d8;border-radius:18px;padding:8px 14px 12px;margin-bottom:12px}
 .v5range h3{margin:6px 0;color:#c2437a}
+/* V5.9 種子袋 */
+.v5bagh{font-size:15px;margin:2px 0 6px;color:#6b4a3a}
+.v5bags{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.v5bag{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:5px 8px;box-shadow:0 2px 0 #eedce8}
+.v5bag.no{opacity:.55}
+.v5bagc{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 0 0 2px rgba(107,74,58,.35);flex:none}
+.v5bagc.rb{background:conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)}
+.v5bagt{display:flex;flex-direction:column;flex:1;min-width:0}
+.v5bagt b{font-size:15px}.v5bagt small{font-size:12px;color:#8a6a55}
+.v5plant{padding:4px 12px!important;font-size:14px!important}
+.v5bagn{font-size:13px;color:#8a6a55;margin-top:6px}
 
 </style>
 </head>
@@ -22500,7 +22511,20 @@ function hasColor(c){ return C.squad.some(s=>s.c===c); }
 function cnt(c){ return C.squad.filter(s=>s.c===c).length; }
 /* V5.5：精靈數量上限：每種顏色最多 3 隻、全部最多 15 隻（花盆裡正在長的也算） */
 const SP_PER = 3, SP_MAX = 15;
-function spRoom(c){ const grow = C.pots.filter(p=>p.c).length, gc = C.pots.filter(p=>p.c===c && !p.rb).length; return (c ? cnt(c)+gc < SP_PER : true) && C.squad.length+grow < SP_MAX; }
+function spRoom(c){ const grow = C.pots.filter(p=>p.c).length; return C.squad.length+grow < SP_MAX; }
+/* V5.9：在第 i 個花盆種下顏色 c 的種子（c 可以是 rainbow） */
+function plantSeed(i, c){
+  const p = C.pots[i]; if(!p || p.c) return false;
+  if(!spRoom()){ note("精靈已經 "+SP_MAX+" 隻了（花盆裡長的也算）。先在精靈卡片按「送回花園」空出位置"); say("精靈已經滿了",0); return false; }
+  if(c==="rainbow"){ if(!(C.rbSeed>0)) return false; C.rbSeed--; c = rbNext(); C.rbN = (C.rbN||0)+1; p.rb = 1; }
+  else { if(!(C.seeds[c]>0)){ note("沒有"+COLORS[c].n+"色種子了"); return false; } C.seeds[c]--; }
+  p.c = c; p.got = 0; p.at = Date.now();
+  const take = Math.min(C.jar, seedNeed()); p.got = take; C.jar -= take;
+  save(); sfx("tick");
+  note(take ? "種好了！能量罐倒了 "+take+" 能量進去" : "種好了！冒險大約 3 分鐘，它就長大了");
+  say("種好了，去冒險它就會長大喔",0);
+  return true;
+}
 
 /* ---------------- 能量、練習時間 ---------------- */
 let lastInput = 0, run = null, restOpen = false, energyAcc = 0, free = false, rewSnap = null;
@@ -23472,7 +23496,7 @@ function rBase(focusSel){
   const potCost = 10*(C.potCount-2);
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4BsBack" data-say="回首頁">← 回首頁</button><span class="bt">精靈基地</span>'
     +'<span class="res4"><span>能量罐 <b>'+C.jar+'</b>/300</span><span>花蜜 <b>'+C.nectar+'</b></span><span>蘑菇粉 <b>'+C.spore+'</b></span></span></div>'
-    +'<div class="basebox" style="background-image:url('+(IMG.bg_base||"")+')"><div class="seeds"><b>精靈種子</b>（種進花盆，會長出新精靈）：'+(seeds||"還沒有。冒險時撿花種球、過關，或到種子商店用蘑菇粉買")+'</div>'+(window.PV5 ? PV5.starRow() : '')
+    +'<div class="basebox" style="background-image:url('+(IMG.bg_base||"")+')"><div class="seeds">'+(window.PV5 ? PV5.seedBag() : seeds)+'</div>'
     +'<div class="pots">'+pots+'</div>'
     +'<div class="build">'+(C.potCount<8?'<button type="button" class="f pill" id="v4BdPot" data-say="多一個花盆，要蘑菇粉 '+potCost+'">＋花盆（蘑菇粉 '+potCost+'）</button>':'')
     +'<button type="button" class="f pill" id="v4Ward" data-say="公主衣櫃">公主衣櫃</button>'
@@ -23480,7 +23504,7 @@ function rBase(focusSel){
     +'<button type="button" class="f pill" id="v4BsHow" data-say="怎麼玩">怎麼玩？</button>'
     +(!C.build.water?'<button type="button" class="f pill" id="v4BdWater" data-say="澆水器，種子長更快，要蘑菇粉 25">澆水器：種子長更快（蘑菇粉 25）</button>':'<span class="pill on">澆水器 ✔</span>')+'</div></div>'
     +'<div class="plaza f" id="v4Plaza" tabindex="-1" data-say="精靈廣場，按空白鍵跟精靈打招呼"><span class="pzt">精靈廣場 <small>點一點精靈</small></span></div>'
-    +'<h3 class="sh">我的精靈（'+C.squad.length+' / '+SP_MAX+' 隻，每種顏色最多 '+SP_PER+' 隻）</h3><div class="sprs">'+spr+'</div>';
+    +'<h3 class="sh">我的精靈（'+C.squad.length+' / '+SP_MAX+' 隻，顏色自己選）</h3><div class="sprs">'+spr+'</div>';
   const back = ()=>go("home");
   g("v4BsBack").onclick = back;
   root.querySelectorAll(".pot").forEach(b=>{
@@ -23495,6 +23519,7 @@ function rBase(focusSel){
     b.addEventListener("pointerup", ()=>FM.holdCancel()); b.addEventListener("pointerleave", ()=>FM.holdCancel());
   });
   root.querySelectorAll(".spc").forEach(b=>b.onclick = ()=>spriteModal(b.dataset.s));
+  root.querySelectorAll("[data-plant]").forEach(b=>b.onclick = ()=>{ const i = C.pots.findIndex(p=>!p.c); if(i<0){ note("花盆都種滿了，等它們長大拔出來，或用蘑菇粉多買一個花盆"); say("花盆都種滿了",0); return; } if(plantSeed(i, b.dataset.plant)) rBase('[data-p="'+i+'"]'); });
   if(g("v4BdPot")) g("v4BdPot").onclick = ()=>{ if(C.spore<potCost){ note("蘑菇粉不夠，還需要 "+(potCost-C.spore)); return; } C.spore-=potCost; C.potCount++; C.pots.push({}); save(); rBase("#v4BdPot"); note("多了一個花盆！"); };
   g("v4Ward").onclick = ()=>wardrobe();
   g("v4Shop").onclick = ()=>seedShop();
@@ -23512,22 +23537,13 @@ function rbNext(){ const own = CO.filter(c=>hasColor(c)); const L = own.length ?
 function seedPicker(i){
   const cs = CO.filter(c=>C.seeds[c]>0);
   if(C.rbSeed>0) cs.push("rainbow");
-  if(!cs.length){ note("種子袋是空的，去闖關拿種子吧！"); say("種子袋是空的，去闖關拿種子吧",0); return; }
-  openModal('<h3>要種哪一種種子？</h3><p class="small">星光種子（白綠藍紫金）是換公主衣服的，不能種。精靈每種顏色最多 '+SP_PER+' 隻。</p><div class="wcs">'+cs.map(c=>c==="rainbow" ? '<button type="button" class="f wc rbw" data-c="rainbow" data-say="彩虹種子，會長出稀有的彩虹精靈">'+portrait(rbNext(),0)+'<b>彩虹種子</b><small>稀有！還有 '+C.rbSeed+' 顆</small></button>' : '<button type="button" class="f wc'+(spRoom(c)?'':' full')+'" data-c="'+c+'" style="--c:'+COLORS[c].hex+'" data-say="'+COLORS[c].n+'色種子'+(spRoom(c)?'':'，已經滿了')+'">'+portrait(c,0)+'<b>'+COLORS[c].n+'色</b><small>'+(spRoom(c)?'還有 '+C.seeds[c]+' 顆':'已經有 '+SP_PER+' 隻（滿了）')+'</small></button>').join("")+'</div>', ".wc");
-  g("v4Modal").querySelectorAll(".wc").forEach(b=>b.onclick = ()=>{
-    let c = b.dataset.c; const p = C.pots[i];
-    if(!spRoom(c==="rainbow" ? null : c)){ note(c!=="rainbow" && C.squad.length+C.pots.filter(q=>q.c).length < SP_MAX ? COLORS[c].n+"色精靈已經有 "+SP_PER+" 隻了（花盆裡長的也算），先種別的顏色" : "精靈已經 "+SP_MAX+" 隻了，先讓精靈們升級吧"); say("這個顏色滿了",0); return; }
-    if(c==="rainbow"){ C.rbSeed--; c = rbNext(); C.rbN = (C.rbN||0)+1; p.rb = 1; } else C.seeds[c]--;
-    p.c = c; p.got = 0; p.at = Date.now();
-    const take = Math.min(C.jar, seedNeed()); p.got = take; C.jar -= take;
-    save(); closeModal(true); rBase('[data-p="'+i+'"]');
-    note(take ? "種好了！能量罐倒了 "+take+" 能量進去" : "種好了！練習時間會讓它長大");
-    say("種好了，認真練習它就會長大喔",0); sfx("tick");
-  });
+  if(!cs.length){ note("種子袋是空的。打淘氣菇答眼力題、撿花種球、過關都會拿到種子"); say("種子袋是空的",0); return; }
+  openModal('<h3>要種哪一種種子？</h3><p class="small">種什麼顏色，就長出什麼顏色的精靈寶寶。精靈全部最多 '+SP_MAX+' 隻（現在 '+(C.squad.length+C.pots.filter(q=>q.c).length)+' 隻，含花盆裡長的）。</p><div class="wcs">'+cs.map(c=>c==="rainbow" ? '<button type="button" class="f wc rbw" data-c="rainbow" data-say="彩虹種子，會長出稀有的彩虹精靈">'+portrait(rbNext(),0)+'<b>彩虹種子</b><small>稀有！還有 '+C.rbSeed+' 顆</small></button>' : '<button type="button" class="f wc" data-c="'+c+'" style="--c:'+COLORS[c].hex+'" data-say="'+COLORS[c].n+'色種子，長出'+COLORS[c].n+'精靈">'+portrait(c,0)+'<b>'+COLORS[c].n+'色 → '+COLORS[c].sp+'</b><small>還有 '+C.seeds[c]+' 顆</small></button>').join("")+'</div>', ".wc");
+  g("v4Modal").querySelectorAll(".wc").forEach(b=>b.onclick = ()=>{ if(plantSeed(i, b.dataset.c)){ closeModal(true); rBase('[data-p="'+i+'"]'); } });
 }
 /* 種子商店：用蘑菇粉買想要顏色的種子（顏色要先開放） */
 const SEED_COST = 6;
-function shopColors(){ const w = {red:1, yellow:1, blue:2, purple:3, white:4, green:1, gold:1}; return CO.filter(c=>hasColor(c) || worldOpen(w[c])); }
+function shopColors(){ return ["red","yellow"]; } /* V5.9：白綠藍紫金種子要靠眼力題的品相拿到 */
 function seedShop(focus){
   const cs = shopColors();
   openModal('<h3>種子商店</h3><p class="small">一顆種子 '+SEED_COST+' 蘑菇粉・你有蘑菇粉 <b>'+C.spore+'</b>（讓淘氣菇變乖就會得到）</p><div class="wcs">'
@@ -23636,7 +23652,10 @@ function spriteModal(id){
     +'<p class="small">'+esc(COLORS[s.c].skill)+'</p>'
     +(G5 ? '<details class="v5how"><summary>怎麼升級？</summary>'+G5.rules()+'</details>' : '')
     +'<div class="btns">'+(max ? '' : '<button type="button" class="f btn pri" id="v4Feed" data-say="餵 1 滴花蜜，加 10 經驗">餵 1 滴花蜜 +10 經驗（有 '+C.nectar+' 滴）</button><button type="button" class="f btn" id="v4Feed5" data-say="餵 5 滴花蜜，加 50 經驗">餵 5 滴</button>')
-    +'<button type="button" class="f btn" id="v4SpClose" data-say="關閉">關閉</button></div>', max ? "#v4SpClose" : "#v4Feed", ()=>rBase('[data-s="'+id+'"]'));
+    +'<button type="button" class="f btn" id="v4SpBye" data-say="送回花園，空出一個位置">送回花園</button><button type="button" class="f btn" id="v4SpClose" data-say="關閉">關閉</button></div>', max ? "#v4SpClose" : "#v4Feed", ()=>rBase('[data-s="'+id+'"]'));
+  g("v4SpBye").onclick = ()=>{ openModal('<h3>讓'+esc(s.name)+'回花園嗎？</h3><p>回花園以後就不會再出現在隊伍裡，會空出一個位置給新的精靈寶寶。牠會留下 '+Math.max(1, (s.lv||1))+' 滴花蜜。</p><div class="btns"><button type="button" class="f btn" id="v4ByNo" data-say="不要">不要</button><button type="button" class="f btn" id="v4ByYes" data-say="回花園">回花園</button></div>', "#v4ByNo", ()=>spriteModal(id));
+    g("v4ByNo").onclick = ()=>{ closeModal(true); spriteModal(id); };
+    g("v4ByYes").onclick = ()=>{ const k = C.squad.indexOf(s); if(k>=0){ C.squad.splice(k,1); C.retired = (C.retired||[]).concat([Object.assign({}, s, {retiredAt:Date.now()})]); C.nectar += Math.max(1, s.lv||1); C.lastTeam = null; save(); } closeModal(true); rBase(); note(s.name+"回花園了，留下了花蜜"); say(s.name+"回花園了",0); }; };
   g("v4SpClose").onclick = ()=>{ closeModal(true); rBase('[data-s="'+id+'"]'); };
   const feed = n=>{
     if(C.nectar<1){ note("花蜜用完了。打完淘氣菇撿花蜜滴、完成今天的目標或任務可以拿到花蜜"); return; }
@@ -23948,7 +23967,7 @@ function fieldEnd(res){ totInit();
   s.fp = res.prog; s.day = 0;
   const G2 = {seeds:{}, tr:[], spore:0, fr:[], sprites:{}, nectar:0, pel:{}};
   /* V5.5：花種球帶回家變成精靈種子（到基地自己選來種）；救回來的精靈有空位才加入，沒空位也變成種子 */
-  const toSeed = (c)=>{ if((C.seeds[c]||0) < 9){ C.seeds[c] = (C.seeds[c]||0)+1; G2.pel[c] = (G2.pel[c]||0)+1; } else { C.nectar += 1; G2.nectar += 1; } };
+  const toSeed = (c)=>{ if((c==="red"||c==="yellow") && (C.seeds[c]||0) < 9){ C.seeds[c] = (C.seeds[c]||0)+1; G2.pel[c] = (G2.pel[c]||0)+1; } else { C.nectar += 1; G2.nectar += 1; } };
   const add = (c)=>{ if(spRoom(c)){ C.squad.push(newSprite(c)); C.col.sp[c+"0"] = true; G2.sprites[c] = (G2.sprites[c]||0)+1; } else toSeed(c); };
   res.plucked.forEach(p=>toSeed(p.c));
   for(const c in res.rescued) for(let i=0;i<res.rescued[c];i++) add(c);
@@ -24571,6 +24590,7 @@ function S(){
   D5.ITEMS.forEach(it=>{ if((it.start||it.free) && !s.own[it.id]) s.own[it.id] = 1; if(it.start && !s.wear[it.cat]) s.wear[it.cat] = it.id; });
   for(let i=0;i<6;i++) s.seeds[i] = Math.max(0, Math.floor(s.seeds[i]||0));
   s.eye.st = s.eye.st || {}; s.eye.wk = s.eye.wk || {};
+  try{ linkSeeds(c); }catch(e){ console.error(e); }
   if(!s.eye.stv){ s.eye.stv = 1; /* V5.4 以前的紀錄：從最近的題目補進每級統計（當作雙眼） */
     (s.eye.log||[]).forEach(r=>{ if(r[5]) return; const e = r[7]||"both", ok = !!r[3];
       const A = (o,k)=>{ const x = o[k] = o[k] || [0,0]; x[0]++; if(ok) x[1]++; };
@@ -25314,7 +25334,7 @@ const GROW = {
   /* 一次性：同顏色超過 3 隻的，留下最強的 3 隻，其他的合體進去（每隻 40 經驗），名單留在 C.retired */
   trim(){
     let C = null; try{ C = V4().C; }catch(e){} if(!C) return;
-    this.all(); if(C.v55) return; C.v55 = 1;
+    this.all(); try{ linkSeeds(C); }catch(e){} if(C.v55) return; C.v55 = 1; return; /* V5.9：不再限制每色 3 隻 */
     const CO5 = ["red","yellow","blue","purple","white","green","gold"], keep = [], ret = [];
     CO5.forEach(c=>{ const L = C.squad.filter(x=>x.c===c).sort((a,b)=>(b.rb?1:0)-(a.rb?1:0)||(b.keep||0)-(a.keep||0)||(b.lv||0)-(a.lv||0)); keep.push(...L.slice(0,3)); ret.push(...L.slice(3)); });
     C.squad.filter(x=>!CO5.includes(x.c)).forEach(x=>keep.push(x));
@@ -25355,6 +25375,35 @@ function hookField(){
   const F = window.V4Field; if(!F || F.v5xp) return;
   const st0 = F.start; F.v5xp = 1;
   F.start = function(root, o){ try{ if(o){ GROW.trim(); GROW.all(); o.onXP = onXP; RUN_SQ = (o.squad||[]).map(x=>x.id); } }catch(e){} return st0.apply(this, arguments); };
+}
+/* V5.9：種子只有一套。白綠藍紫金（眼力題品相，也是衣帽間的錢）直接當作那個顏色的精靈種子；紅、黃從花種球、過關、商店來 */
+const TIERC = {white:1, green:2, blue:3, purple:4, gold:5};
+function linkSeeds(C){
+  if(!C || !C.seeds || !C.v5) return;
+  if(!C.v58){
+    C.v58 = 1;
+    for(const c in TIERC){ const d = Object.getOwnPropertyDescriptor(C.seeds, c); const n = d && !d.get ? Math.floor(+d.value||0) : 0; if(n>0) C.v5.seeds[TIERC[c]] += n; }
+    /* V5.5 合體掉的精靈：有空位就請回來 */
+    if(C.retired && C.retired.length){
+      let room = 15 - C.squad.length - (C.pots||[]).filter(p=>p.c).length; const keep = [];
+      C.retired.forEach(x=>{ if(room>0 && !x.bye){ const y = Object.assign({}, x); delete y.retiredAt; C.squad.push(y); room--; } else keep.push(x); });
+      C.retired = keep;
+    }
+  }
+  if(C.seeds.__v58) return;
+  Object.defineProperty(C.seeds, "__v58", {value:1, enumerable:false, configurable:true});
+  for(const c in TIERC){ const t = TIERC[c]; delete C.seeds[c];
+    Object.defineProperty(C.seeds, c, {enumerable:true, configurable:true, get(){ return (C.v5 && C.v5.seeds[t]) || 0; }, set(v){ if(C.v5) C.v5.seeds[t] = Math.max(0, Math.floor(+v||0)); }}); }
+}
+const FROM = {red:"花種球、過關、商店", yellow:"花種球、過關、商店", white:"眼力題", green:"眼力題答對 1 次", blue:"眼力題答對 2 次", purple:"眼力題答對 3 次", gold:"眼力題答對 4 次"};
+function seedBag(){
+  const V = V4(), C = V.C, D = V.D; S(); linkSeeds(C);
+  const tile = c=>{ const n = C.seeds[c]||0, K = D.COLORS[c];
+    return '<div class="v5bag'+(n?'':' no')+'"><span class="v5bagc" style="--c:'+K.hex+'"></span><span class="v5bagt"><b>'+K.n+'色種子 ×'+n+'</b><small>長出 '+K.sp+'・'+FROM[c]+'</small></span>'
+      +(n ? '<button type="button" class="f pill v5plant" data-plant="'+c+'" data-say="種'+K.n+'色種子，長出'+K.n+'精靈">種下去</button>' : '')+'</div>'; };
+  return '<div class="v5bagh"><b>種子袋</b>：種什麼顏色，就長出什麼顏色的精靈寶寶。按「種下去」會種在空的花盆，冒險大約 3 分鐘就長大。</div>'
+    +'<div class="v5bags">'+D.COLOR_ORDER.map(tile).join("")+(C.rbSeed ? '<div class="v5bag"><span class="v5bagc rb"></span><span class="v5bagt"><b>彩虹種子 ×'+C.rbSeed+'</b><small>稀有的彩虹精靈</small></span><button type="button" class="f pill v5plant" data-plant="rainbow" data-say="種彩虹種子">種下去</button></div>' : '')+'</div>'
+    +'<div class="v5bagn">白、綠、藍、紫、金種子也可以拿去<button type="button" class="f pill" onclick="V4.go(\'dress\')" data-say="去公主衣帽間">公主衣帽間</button>換衣服，用掉就少了，兩邊自己選。</div>';
 }
 function starRow(){
   const s = S(); if(!s) return "";
@@ -25514,7 +25563,7 @@ function parent(d){
 
 function boot(){ window.addEventListener("keyup", e=>keyTrack(e), true); window.addEventListener("blur", ()=>{ for(const k in KD) KD[k] = 0; STALE = {}; }); buildOverlay(); hookField(); setTimeout(hookField, 1500); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-return {GROW, starRow, feedSprite, onXP, reportHTML, reportText, after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
+return {GROW, starRow, seedBag, linkSeeds, feedSprite, onXP, reportHTML, reportText, after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
 })();
 window.PV5 = PV5;
 
