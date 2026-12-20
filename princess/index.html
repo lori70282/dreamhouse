@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.5</title>
+<title>公主視界大冒險 V5.6</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -18647,10 +18647,13 @@ const V4Art = (function(){
     yellow:{a:"#FFE08A",b:"#E7AE2F",hat:"#F2C14E",hat2:"#D89A1C"},
     blue:{a:"#9DB8EE",b:"#5576C4",hat:"#6C8FD6",hat2:"#3F5FAE"},
     purple:{a:"#C4A8E6",b:"#8463B5",hat:"#9B7BC8",hat2:"#6E4E9E"},
-    white:{a:"#FFFFFF",b:"#E4DDD2",hat:"#FBF8F2",hat2:"#D9D1C4"}
+    white:{a:"#FFFFFF",b:"#E4DDD2",hat:"#FBF8F2",hat2:"#D9D1C4"},
+    green:{a:"#A6E3A0",b:"#4FA85A",hat:"#6CC46B",hat2:"#3E8E47"},
+    gold:{a:"#FFF1B8",b:"#E0A92A",hat:"#F4C84B",hat2:"#C9921C"}
   };
   const INK = "#6b4a3a";
   function hatPath(color){
+    if(color==="green") color = "purple"; if(color==="gold") color = "red";
     /* 依花種畫倒掛花帽：紅罌粟(寬波浪)、黃金鳳(圓杯)、藍風鈴(尖角鈴)、紫羅蘭(五瓣)、白鈴蘭(外翻鈴) */
     if(color==="red") return "M14,54 C12,30 30,18 50,18 C70,18 88,30 86,54 q-6,6 -12,0 q-6,7 -12,0 q-6,7 -12,0 q-6,7 -12,0 q-6,7 -12,0 q-6,6 -6,0 Z";
     if(color==="yellow") return "M20,52 C18,30 32,20 50,20 C68,20 82,30 80,52 q-5,6 -10,0 q-5,7 -10,0 q-5,7 -10,0 q-5,7 -10,0 q-5,7 -10,0 q-5,6 -0,0 Z";
@@ -18796,16 +18799,20 @@ const V4Data = (function(){
     yellow:{n:"黃",sp:"金金",flower:"金鳳花",hex:"#E7AE2F",key:"2",atk:3,skill:"攻擊力★★★ 丟得高，打得到泡泡菇、拿得到高台寶物，會開閃電花門"},
     blue:{n:"藍",sp:"鈴鈴",flower:"風鈴草",hex:"#6C8FD6",key:"3",atk:2,skill:"攻擊力★★ 會游泳（露珠谷開放）"},
     purple:{n:"紫",sp:"堇堇",flower:"紫羅蘭",hex:"#9B7BC8",key:"4",atk:4,skill:"攻擊力★★★★ 力氣大，一隻搬五隻份（珊瑚海灘開放）"},
-    white:{n:"白",sp:"雪雪",flower:"鈴蘭",hex:"#B8AE9F",key:"5",atk:1,skill:"攻擊力★ 跑最快、會挖寶（雪糖山開放）"}
+    white:{n:"白",sp:"雪雪",flower:"鈴蘭",hex:"#B8AE9F",key:"5",atk:1,skill:"攻擊力★ 跑最快、會挖寶（雪糖山開放）"},
+    green:{n:"綠",sp:"葉葉",flower:"四葉草",hex:"#5DB866",key:"6",atk:3,skill:"攻擊力★★★ 長得最快：拿到的經驗多一半"},
+    gold:{n:"金",sp:"金冠",flower:"金蓮花",hex:"#E9B320",key:"7",atk:6,skill:"攻擊力★★★★★★ 最強最閃亮：用 2 顆金色星光種子換"}
   };
-  const COLOR_ORDER = ["red","yellow","blue","purple","white"];
+  const COLOR_ORDER = ["red","yellow","blue","purple","white","green","gold"];
   const STAGES = ["種子帽","花苞帽","盛開花帽","閃耀花仙"];
   const NAMES = {
     red:["小莓","莓莓","紅豆","櫻桃","小番茄","蘋蘋","火火","糖葫蘆","紅紅","莓果","小玫","草莓醬"],
     yellow:["金金","小檸","布丁","蜂蜜","香蕉","玉米","小太陽","奶油","嘟嘟","黃豆","蛋黃","星星"],
     blue:["鈴鈴","藍莓","小海","泡泡","天天","雨滴","小雲","汽水","藍藍","水水","波波","彈珠"],
     purple:["堇堇","葡萄","芋頭","小紫","茄子","薰衣","莓莓紫","紫紫","丁香","梅子","小星","晚霞"],
-    white:["雪雪","棉花","湯圓","豆腐","牛奶","雲朵","小白","麻糬","白白","糖霜","珍珠","奶泡"]
+    white:["雪雪","棉花","湯圓","豆腐","牛奶","雲朵","小白","麻糬","白白","糖霜","珍珠","奶泡"],
+    green:["葉葉","小草","抹茶","四葉","青蛙","芭樂","毛豆","綠綠","薄荷","小樹","奇異果","青蘋"],
+    gold:["金冠","金幣","太陽","金魚","黃金","閃閃","金星","亮亮","金蜜","皇冠","金鈴","光光"]
   };
   const WORLDS = [
     {id:1,name:"花語森林",open:true},
@@ -19495,11 +19502,11 @@ const V4Data = (function(){
 window.V4Field = (function(){
 "use strict";
 const T3 = window.THREE;
-const COL = {red:0xE0574F, yellow:0xF2C14E, blue:0x6C8FD6, purple:0x9B7BC8, white:0xF4F1EA};
-const CN = {red:"紅",yellow:"黃",blue:"藍",purple:"紫",white:"白"};
+const COL = {red:0xE0574F, yellow:0xF2C14E, blue:0x6C8FD6, purple:0x9B7BC8, white:0xF4F1EA, green:0x5DB866, gold:0xF0B81C};
+const CN = {red:"紅",yellow:"黃",blue:"藍",purple:"紫",white:"白",green:"綠",gold:"金"};
 const NEEDC = {red:"#E0574F",yellow:"#F2C14E",blue:"#6C8FD6",purple:"#B89BE0",white:"#E9E4DA"};
-const SPN = {red:"莓莓",yellow:"金金",blue:"鈴鈴",purple:"堇堇",white:"雪雪"};
-const ORDER = ["red","yellow","blue","purple","white"];
+const SPN = {red:"莓莓",yellow:"金金",blue:"鈴鈴",purple:"堇堇",white:"雪雪",green:"葉葉",gold:"金冠"};
+const ORDER = ["red","yellow","blue","purple","white","green","gold"];
 const MUSHN = {glow:"螢光菇",dew:"露珠菇",sleepy:"瞌睡菇",shy:"害羞菇",gummy:"軟糖菇",umbrella:"小傘菇",bouncy:"彈彈菇",bubble:"泡泡菇",chubby:"大胖傘菇",king:"大傘菇王"};
 const FW = 34, FH = 24;            /* 場地半寬、半高（單位：公尺感） */
 const HOME = new T3.Vector3(-21, 0, 6);
@@ -20560,7 +20567,7 @@ function start(host, opts){
   (opts.squad||[]).forEach((s,i)=>{
     const a = i*2.4, rr = 1+Math.sqrt(i)*.45;
     const sp = addSprite(s.c, s.st||0, V(L.pos.x-Math.sin(a)*rr, 0, L.pos.z+1+Math.cos(a)*rr), "follow", s.rb);
-    sp.sid = s.id; sp.name = s.name; sp.lv = s.lv||1; sp.pw = 1 + ((s.lv||1)-1)*.09; if(s.lv && sp.m && sp.m.userData) sp.m.userData.bs = .82 + (s.lv-1)*.042; if(s.rb){ sp.rb = 1; sp.speed += .6; }
+    sp.sid = s.id; sp.name = s.name; sp.lv = s.lv||1; try{ tierDeco(sp, s.lv||1); }catch(err){} sp.pw = 1 + ((s.lv||1)-1)*.09; if(s.lv && sp.m && sp.m.userData) sp.m.userData.bs = .82 + (s.lv-1)*.042; if(s.rb){ sp.rb = 1; sp.speed += .6; }
     if(opts.lucky && s.c===opts.lucky){ sp.lucky = 1; const st = new T3.Mesh(geo("lkst",()=>new T3.ExtrudeGeometry(starShape(.14,.06), {depth:.03, bevelEnabled:false})), new T3.MeshBasicMaterial({color:opts.lucky==="yellow"||opts.lucky==="white"?0xff8a3d:0xffd94a})); st.position.y = 1.72; sp.m.userData.inner.add(st); sp.m.userData.lkStar = st; }
   });
   g.selColor = ORDER.find(c=>g.sprites.some(s=>s.c===c)) || "red";
@@ -20624,7 +20631,7 @@ function key(e, down){
   }
   if(!down) return true;
   if(k==="r"||k==="R"||k==="Shift"||k==="x"||k==="X"){ whistle(); return true; }
-  if(/^[1-5]$/.test(k)){ const c = ORDER[+k-1]; if(g.sprites.some(s=>s.c===c && s.state==="follow")){ g.selColor = c; updSquad(); SFX.seed(); floatText(g.leader.pos, "換成"+SPN[c], "#"+new T3.Color(COL[c]).getHexString()); } else tip("隊伍裡沒有"+CN[c]+"精靈喔", 2); return true; }
+  if(/^[1-7]$/.test(k)){ const c = ORDER[+k-1]; if(g.sprites.some(s=>s.c===c && s.state==="follow")){ g.selColor = c; updSquad(); SFX.seed(); floatText(g.leader.pos, "換成"+SPN[c], "#"+new T3.Color(COL[c]).getHexString()); } else tip("隊伍裡沒有"+CN[c]+"精靈喔", 2); return true; }
   if(k==="q"||k==="Q"||k==="Tab"||k==="e"||k==="E"){ cycleColor(k==="q"||k==="Q"?-1:1); return true; }
   if(k==="z"||k==="Z"||k==="c"||k==="C"){ zoomCycle(); return true; }
   if(k==="Escape"){ menu(true); return true; }
@@ -20952,12 +20959,23 @@ function nectarStep(dt){
   g.nectars = g.nectars.filter(n=>!n.gone);
 }
 /* V5.5：經驗值。每升一級身體大一點、力氣多一點；3／5／8 級換外型 */
+/* V5.6 品階裝扮：腳下的光圈 3–4 級綠、5–6 級藍、7–8 級紫、9 級金（頭上多一顆星）、10 級彩虹粉（頭上一顆粉星） */
+function tierDeco(sp, lv){
+  if(!sp || !sp.m) return; const ud = sp.m.userData || (sp.m.userData = {});
+  if(ud.tRing){ if(ud.tRing.parent) ud.tRing.parent.remove(ud.tRing); ud.tRing = null; }
+  if(ud.tStar){ if(ud.tStar.parent) ud.tStar.parent.remove(ud.tStar); ud.tStar = null; }
+  if(!lv || lv<3) return;
+  const col = lv>=10 ? 0xff8ac0 : lv>=9 ? 0xffd34a : lv>=7 ? 0xa678e0 : lv>=5 ? 0x5b8def : 0x6cc46b;
+  const r = new T3.Mesh(geo("tring",()=>new T3.RingGeometry(.3,.46,28)), new T3.MeshBasicMaterial({color:col, transparent:true, opacity:.75, depthWrite:false, side:T3.DoubleSide}));
+  r.rotation.x = -Math.PI/2; r.position.y = .03; sp.m.add(r); ud.tRing = r;
+  if(lv>=9){ const st = new T3.Mesh(geo("tstar",()=>new T3.ExtrudeGeometry(starShape(.11,.05), {depth:.03, bevelEnabled:false})), new T3.MeshBasicMaterial({color:col})); st.position.y = 1.95; (ud.inner||sp.m).add(st); ud.tStar = st; }
+}
 function xpSprite(s, n, nec){
   const g = G; if(!g || !s || !s.sid || !g.opts.onXP) return;
   let r = null; try{ r = g.opts.onXP(s.sid, n, nec ? "nectar" : "hit"); }catch(err){}
   if(nec) floatText(s.pos, "+"+n+" 經驗", "#c27a12");
   if(!r) return;
-  if(r.up){ s.lv = r.lv; s.pw = r.pw; if(s.m && s.m.userData) s.m.userData.bs = .82 + (r.lv-1)*.042; floatText(V(s.pos.x, (s.pos.y||0)+.5, s.pos.z), (s.name||"精靈")+" 升到 Lv "+r.lv+"！", "#c2437a"); burst(V(s.pos.x,1.1,s.pos.z), COL[s.c], 10); SFX.calm(); }
+  if(r.up){ s.lv = r.lv; s.pw = r.pw; if(s.m && s.m.userData) s.m.userData.bs = .82 + (r.lv-1)*.042; floatText(V(s.pos.x, (s.pos.y||0)+.5, s.pos.z), (s.name||"精靈")+" 升到 Lv "+r.lv+"！", "#c2437a"); try{ tierDeco(s, r.lv); }catch(err){} burst(V(s.pos.x,1.1,s.pos.z), COL[s.c], 10); SFX.calm(); }
   let k = 0; while(r.st > (s.st||0) && (s.st||0) < 3 && k++ < 3) growSprite(s);
 }
 function growSprite(s){
@@ -22025,9 +22043,9 @@ function newThings(g){
   try{ localStorage.setItem(key, JSON.stringify(seen)); }catch(e){}
 }
 function bigText(t, sub){ bigShow('<b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')); }
-const ATK = {red:2, purple:1.6, yellow:1.3, blue:1.15, white:1};
+const ATK = {gold:2.6, red:2, purple:1.6, green:1.4, yellow:1.3, blue:1.15, white:1};
 const HPX = 2.2, HPB = 1.4; /* V5.2：淘氣菇血量 ×2.2、大王 ×1.4 */
-const ATKS = {red:5, purple:4, yellow:3, blue:2, white:1};
+const ATKS = {gold:6, red:5, purple:4, green:3, yellow:3, blue:2, white:1};
 /* V5.1：精靈自動出擊。公主走近淘氣菇，跟著的精靈會自己衝過去敲（攻擊力高的先上），丟精靈還是可以更快 */
 function autoAtk(dt){
   const g = G; if(!g || g.intro>0 || g.ended || (g.tutor>=0 && g.tutor<5)) return;
@@ -23448,7 +23466,7 @@ function rBase(focusSel){
       +'<span class="pl">'+(ready?"按住 SPACE 拔出來！":COLORS[p.c].n+"色 "+p.got+"/"+need)+'</span>'+(ready?'':'<span class="pbar"><i style="width:'+(p.got/need*100)+'%"></i></span>')+'<span class="hring"></span></button>';
   }).join("");
   const seeds = CO.filter(c=>C.seeds[c]>0||hasColor(c)).map(c=>'<span class="sd" style="--c:'+COLORS[c].hex+'"><i></i>'+COLORS[c].n+' ×'+C.seeds[c]+'</span>').join("") + (C.rbSeed ? '<span class="sd rbs"><i></i>彩虹 ×'+C.rbSeed+'</span>' : '');
-  const spr = C.squad.slice().sort((a,b)=>CO.indexOf(a.c)-CO.indexOf(b.c)||(b.lv||0)-(a.lv||0)||b.st-a.st).map(s=>'<button type="button" class="f spc'+(s.rb?" rb":"")+'" data-s="'+s.id+'" data-say="'+esc(s.name+"，"+(s.rb?"彩虹":"")+COLORS[s.c].n+"精靈，"+D.STAGES[s.st])+'">'+portrait(s.c,s.st)+'<b>'+esc(s.name)+'</b><small>'+(window.PV5 ? PV5.GROW.badge(s)+' '+PV5.GROW.title(s.lv) : D.STAGES[s.st])+'</small></button>').join("");
+  const spr = C.squad.slice().sort((a,b)=>CO.indexOf(a.c)-CO.indexOf(b.c)||(b.lv||0)-(a.lv||0)||b.st-a.st).map(s=>'<button type="button" class="f spc'+(s.rb?" rb":"")+'" style="'+(window.PV5 ? PV5.GROW.frame(s) : '')+'" data-s="'+s.id+'" data-say="'+esc(s.name+"，"+(s.rb?"彩虹":"")+COLORS[s.c].n+"精靈，"+D.STAGES[s.st])+'">'+portrait(s.c,s.st)+'<b>'+esc(s.name)+'</b><small>'+(window.PV5 ? PV5.GROW.badge(s)+' '+PV5.GROW.title(s.lv) : D.STAGES[s.st])+'</small></button>').join("");
   const potCost = 10*(C.potCount-2);
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4BsBack" data-say="回首頁">← 回首頁</button><span class="bt">精靈基地</span>'
     +'<span class="res4"><span>能量罐 <b>'+C.jar+'</b>/300</span><span>花蜜 <b>'+C.nectar+'</b></span><span>蘑菇粉 <b>'+C.spore+'</b></span></span></div>'
@@ -23507,15 +23525,17 @@ function seedPicker(i){
 }
 /* 種子商店：用蘑菇粉買想要顏色的種子（顏色要先開放） */
 const SEED_COST = 6;
-function shopColors(){ const w = {red:1, yellow:1, blue:2, purple:3, white:4}; return CO.filter(c=>hasColor(c) || worldOpen(w[c])); }
+function shopColors(){ const w = {red:1, yellow:1, blue:2, purple:3, white:4, green:1, gold:1}; return CO.filter(c=>hasColor(c) || worldOpen(w[c])); }
 function seedShop(focus){
   const cs = shopColors();
   openModal('<h3>種子商店</h3><p class="small">一顆種子 '+SEED_COST+' 蘑菇粉・你有蘑菇粉 <b>'+C.spore+'</b>（讓淘氣菇變乖就會得到）</p><div class="wcs">'
-    + cs.map(c=>'<button type="button" class="f wc" data-c="'+c+'" style="--c:'+COLORS[c].hex+'" data-say="買'+COLORS[c].n+'色種子，'+SEED_COST+' 蘑菇粉">'+portrait(c,0)+'<b>'+COLORS[c].n+'色種子</b><small>已有 '+(C.seeds[c]||0)+' 顆</small></button>').join("")
+    + cs.map(c=>c==="gold" ? '<button type="button" class="f wc" data-c="gold" style="--c:'+COLORS.gold.hex+'" data-say="金精靈種子，要 2 顆金色星光種子">'+portrait(c,0)+'<b>金精靈種子</b><small>2 顆金色星光種子（有 '+((window.PV5 && PV5.S()) ? PV5.S().seeds[5] : 0)+' 顆）</small></button>' : '<button type="button" class="f wc" data-c="'+c+'" style="--c:'+COLORS[c].hex+'" data-say="買'+COLORS[c].n+'色種子，'+SEED_COST+' 蘑菇粉">'+portrait(c,0)+'<b>'+COLORS[c].n+'色種子</b><small>已有 '+(C.seeds[c]||0)+' 顆</small></button>').join("")
     +'</div><div class="btns"><button type="button" class="f btn" id="v4ShClose" data-say="關閉">關閉</button></div>', focus || ".wc", ()=>rBase("#v4Shop"));
   g("v4ShClose").onclick = ()=>{ closeModal(true); rBase("#v4Shop"); };
   g("v4Modal").querySelectorAll(".wc").forEach(b=>b.onclick = ()=>{
     const c = b.dataset.c;
+    if(c==="gold"){ const S5 = window.PV5 && PV5.S(); if(!S5 || S5.seeds[5] < 2){ note("要 2 顆金色星光種子。冒險答眼力題，種子升到金色就會得到"); say("金色星光種子不夠喔",0); return; }
+      S5.seeds[5] -= 2; C.seeds.gold = (C.seeds.gold||0)+1; save(); sfx("big"); note("換到一顆金精靈種子！種到花盆裡吧"); say("換到金精靈種子",0); closeModal(true); seedShop('[data-c="gold"]'); return; }
     if(C.spore < SEED_COST){ note("蘑菇粉不夠，還需要 "+(SEED_COST-C.spore)+"。讓淘氣菇變乖就會得到蘑菇粉"); say("蘑菇粉不夠喔",0); return; }
     C.spore -= SEED_COST; C.seeds[c] = (C.seeds[c]||0)+1; save(); sfx("tick");
     note("買到一顆"+COLORS[c].n+"色種子！種到花盆裡吧"); say("買到"+COLORS[c].n+"色種子",0);
@@ -25223,10 +25243,13 @@ function look3d(L){
 const GROW = {
   MAX: 10, BASE: 80,
   TITLES: ["種子寶寶","小嫩芽","長葉子","小花苞","大花苞","半開花","盛開","花仙子","金冠花仙","彩虹花仙"],
-  RING: ["#e8d9c9","#a8dd8f","#6cc46b","#f6b6d8","#ee7fb0","#ff9a6b","#c39bff","#7fc8ff","#f2c14e","conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)"],
+  /* 品階：跟星光種子一樣的顏色順序，越高越華麗 */
+  TIERN: ["白階","白階","綠階","綠階","藍階","藍階","紫階","紫階","金階","彩虹階"],
+  RING: ["#e2dccf","#e2dccf","#6cc46b","#6cc46b","#5b8def","#5b8def","#a678e0","#a678e0","#f2c14e","conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)"],
   need(lv){ return this.BASE*Math.pow(2, lv-1); },
   tier(lv){ return Math.max(0, Math.min(9, lv-1)); },
-  title(lv){ return this.TITLES[this.tier(lv)]; },
+  title(lv){ return this.TITLES[this.tier(lv)]+"・"+this.TIERN[this.tier(lv)]; },
+  frame(sp){ this.ensure(sp); const r = this.RING[this.tier(sp.lv)]; return sp.lv>=3 ? "background-image:linear-gradient(#fff,#fff),"+(r.indexOf("gradient")>=0?r:"linear-gradient("+r+","+r+")")+";background-origin:border-box;background-clip:padding-box,border-box;border:4px solid transparent" : ""; },
   stOf(lv){ return lv>=8 ? 3 : lv>=5 ? 2 : lv>=3 ? 1 : 0; },
   pw(lv){ return 1 + (lv-1)*.09; },
   ensure(sp){
@@ -25240,7 +25263,7 @@ const GROW = {
   trim(){
     let C = null; try{ C = V4().C; }catch(e){} if(!C) return;
     this.all(); if(C.v55) return; C.v55 = 1;
-    const CO5 = ["red","yellow","blue","purple","white"], keep = [], ret = [];
+    const CO5 = ["red","yellow","blue","purple","white","green","gold"], keep = [], ret = [];
     CO5.forEach(c=>{ const L = C.squad.filter(x=>x.c===c).sort((a,b)=>(b.rb?1:0)-(a.rb?1:0)||(b.keep||0)-(a.keep||0)||(b.lv||0)-(a.lv||0)); keep.push(...L.slice(0,3)); ret.push(...L.slice(3)); });
     C.squad.filter(x=>!CO5.includes(x.c)).forEach(x=>keep.push(x));
     if(!ret.length){ save(); return; }
@@ -25264,12 +25287,14 @@ const GROW = {
   badge(sp){ this.ensure(sp); return '<span class="v5lv" style="--r:'+this.RING[this.tier(sp.lv)]+'">Lv '+sp.lv+'</span>'; },
   rules(){ return '<ul class="v5rules"><li>敲一下淘氣菇、花門、星星燈：<b>+1</b></li><li>答對題目丟出去打中：<b>+3</b></li><li>喝一口花蜜滴（打完淘氣菇掉出來的黃色水滴）：<b>+15</b></li><li>在精靈基地餵 1 滴花蜜：<b>+10</b></li><li>過關：這次出場的精靈每隻 <b>+10</b>（困難 +15、超難 +20）；沒過關也有 +3</li></ul>'
     +'<p class="small">升一級要的經驗：'+[1,2,3,4,5,6,7,8,9].map(l=>'Lv'+l+'→'+(l+1)+' '+this.need(l)).join('、')+'（每級是上一級的兩倍）。每升一級力氣多 9%、身體大一點；3、5、8 級換外型。</p>'
+    +'<p class="small">品階裝扮：3～4 級綠色光圈、5～6 級藍色、7～8 級紫色、9 級金色光圈加金星、10 級彩虹光圈加粉紅星。綠精靈拿到的經驗多一半。</p>'
     +'<p class="small v5ttl">'+this.TITLES.map((t,i)=>'<span style="--r:'+this.RING[i]+'">Lv'+(i+1)+' '+t+'</span>').join("")+'</p>'; }
 };
 let RUN_SQ = [];
 function onXP(sid, n, why){
   let C = null; try{ C = V4().C; }catch(e){} if(!C) return null;
   const sp = C.squad.find(x=>x.id===sid); if(!sp) return null;
+  if(sp.c==="green") n = Math.round(n*1.5); /* 綠精靈長得最快 */
   const r = GROW.add(sp, n);
   if(RUN){ RUN.xp = (RUN.xp||0)+n; if(r.up){ RUN.ups = RUN.ups||{}; RUN.ups[sid] = r.lv; } }
   return r;
@@ -25286,7 +25311,7 @@ function starRow(){
 function feedSprite(id, drops){
   const C = V4().C, sp = C.squad.find(x=>x.id===id); if(!sp) return null;
   drops = Math.min(drops, C.nectar); if(drops<=0) return {none:true};
-  C.nectar -= drops; const was = GROW.ensure(sp).lv; const r = GROW.add(sp, drops*10); save();
+  C.nectar -= drops; const was = GROW.ensure(sp).lv; const r = GROW.add(sp, drops*10*(sp.c==="green"?1.5:1)); save();
   return Object.assign({drops, from:was}, r);
 }
 function xpEnd(lines, cleared){
