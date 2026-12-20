@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.11</title>
+<title>公主視界大冒險 V5.12</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -20294,6 +20294,7 @@ const BGM = {
 function start(host, opts){
   stop();
   const lv = opts.lv, prog = opts.prog || {};
+  { const sc = (1 + .03*(((lv && lv.n)||1)-1)) * (1 + .15*((opts.world||1)-1)); HPB = 3*sc; BOSSPCT = .04/sc; } /* 大王：第 n 關、第 w 個世界越後面越硬 */
   prog.done = prog.done || {}; prog.mush = prog.mush || {}; prog.gate = prog.gate || {};
   const g = G = {host, opts, lv, prog, t:0, day:opts.noSunset ? 1e7 : (opts.daySec||150), ended:false, paused:false,
     keys:{}, ents:[], sprites:[], sprouts:[], parts:[], colliders:[], labels:[], selColor:null,
@@ -20701,7 +20702,7 @@ function action(){
     if(g.qBusy) return;
     g.qBusy = true; g.keys.space = false; g.touchThrow = false;
     const tg = g.aim && g.aim.e;
-    const ok = g.opts.onThrowQ(tg, (n)=>{ g.qBusy = false; if(G!==g || g.ended) return;
+    const ok = g.opts.onThrowQ(tg, (n, pw)=>{ g.qBusy = false; if(G!==g || g.ended) return; g.tPow = pw||1;
       throwOne(); if(n>1) setTimeout(()=>{ if(G===g && !g.ended && !g.paused) throwOne(); }, 200); });
     if(ok!==false) return;
     g.qBusy = false;
@@ -20752,7 +20753,7 @@ function throwOne(){
   s.pos.copy(from);
   const high = s.c==="yellow" ? 4.2 : s.c==="purple" ? 1.7 : 2.6;
   const dur = .55 + d2(from,to)*.025;
-  s.fly = {from, to, t:0, dur, high, tgt:tgt && tgt.e}; s.thrown = true;
+  s.fly = {from, to, t:0, dur, high, tgt:tgt && tgt.e}; s.thrown = true; s.tpw = g.tPow||1;
   s.state = "fly"; s.task = null;
   setFace(s.m.userData.face, "happy");
   SFX.throw();
@@ -21394,7 +21395,7 @@ function land(s, tgt){
     if(need && s.c!==need){ bounceOff(s, e); hintOnce("float"+e.id, e.float ? MUSHN[e.type]+"飄在空中，要丟黃精靈才打得到！" : "要"+CN[need]+"精靈才行！"); return; }
     attach(s, e, "hit");
     if(thrownNow) xpSprite(s, 3);
-    if(thrownNow && !e.calm && e.hp>0){ e.hp -= e.max*.1*(ATK[s.c]||1)*(g.opts.atkMul||1); e.squish = .3; burst(V(e.pos.x,1.2*(e.sc||1),e.pos.z), COL[s.c], 6); if(e.hp<=0){ calmMush(e); return; } }
+    if(thrownNow && !e.calm && e.hp>0){ const tp = s.tpw||1; e.hp -= e.max*(e.boss ? BOSSPCT : .1)*(ATK[s.c]||1)*(g.opts.atkMul||1)*(s.pw||1)*tp; if(tp>=1.25) floatText(V(e.pos.x, 1.4*(e.sc||1), e.pos.z), "力量 ×"+tp.toFixed(1)+"！", "#e0574f"); else if(tp<1) floatText(V(e.pos.x, 1.4*(e.sc||1), e.pos.z), "輕輕一下", "#8a6a55"); e.squish = .3; burst(V(e.pos.x,1.2*(e.sc||1),e.pos.z), COL[s.c], 6); if(e.hp<=0){ calmMush(e); return; } }
     if(s.c==="purple") pound(s, e);
     if(g.tutor>=0 && !g.mushTip){ g.mushTip = 1; tip("精靈在敲淘氣菇！多丟幾隻，它就會變乖", 4); }
   }else if(e.k==="gate"){
@@ -21499,7 +21500,7 @@ function hit(s, e){
     return;
   }
   const dmg = (ATK[s.c]||1) * (G.opts.atkMul||1) * (s.pw||(1 + s.st*.25)) * (e.sleep ? 2 : 1) * (s.rb ? 1.5 : 1) * (s.lucky ? 1.3 : 1);
-  e.hp -= dmg; SFX.hit(); if(e.k!=="carry") xpSprite(s, 1);
+  e.hp -= dmg*(e.boss ? .35 : 1); SFX.hit(); if(e.k!=="carry") xpSprite(s, 1);
   if(e.sleep && e.k==="mush"){ e.sleepHits = (e.sleepHits||0)+1; if(e.sleepHits > 6){ wake(e); } }
   burst(V(s.pos.x*.5+e.pos.x*.5, s.pos.y+.3, s.pos.z*.5+e.pos.z*.5), Math.random()<.5?0xffffff:COL[s.c], 1, .75);
   if(e.k==="mush"){ e.squish = .2; setFace(e.m.userData.face, "angry"); }
@@ -22059,7 +22060,7 @@ function newThings(g){
 }
 function bigText(t, sub){ bigShow('<b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')); }
 const ATK = {gold:2.6, red:2, purple:1.6, green:1.4, yellow:1.3, blue:1.15, white:1};
-const HPX = 2.2, HPB = 1.4; /* V5.2：淘氣菇血量 ×2.2、大王 ×1.4 */
+const HPX = 2.2; let HPB = 3, BOSSPCT = .04; /* V5.12：大王血量 ×3 起跳，越後面的關卡、世界越多 */
 const ATKS = {gold:6, red:5, purple:4, green:3, yellow:3, blue:2, white:1};
 /* V5.1：精靈自動出擊。公主走近淘氣菇，跟著的精靈會自己衝過去敲（攻擊力高的先上），丟精靈還是可以更快 */
 function autoAtk(dt){
@@ -25105,9 +25106,14 @@ function tAnswer(v){
   const ok = String(v)===String(q.ans);
   record(q, ok, performance.now()-q.t0);
   if(RUN){ RUN.tq = (RUN.tq||0)+1; if(ok) RUN.tqOk = (RUN.tqOk||0)+1; }
+  /* V5.12：丟出去的力道。連續答對越多次越強（每多連對 1 次 +25%，最多 3 倍），題目越小（在練習範圍裡越接近最大級）再多最多 +50%；答錯只丟 1 隻、力道一半 */
+  const stk = RUN ? (RUN.stk = ok ? (RUN.stk||0)+1 : 0) : (ok?1:0);
+  const lvPos = PS.maxLv>PS.minLv ? clamp((q.lv-PS.minLv)/(PS.maxLv-PS.minLv), 0, 1) : 1;
+  const pow = ok ? Math.min(3, 1 + .25*(stk-1)) * (1 + .5*lvPos) : .5;
+  if(RUN) RUN.bestStk = Math.max(RUN.bestStk||0, stk);
   document.querySelectorAll("#v5tAns [data-a]").forEach(b=>{ if(b.dataset.a===String(v)) b.classList.add(ok?"good":"bad"); if(!ok && b.dataset.a===String(q.ans)) b.classList.add("show"); });
   const F = g("v5tFb"); F.hidden = false; F.className = "v5t-fb "+(ok?"ok":"no");
-  F.innerHTML = ok ? '<b>答對！</b><small>丟出 2 隻</small>' : '<b>是「'+esc(ansName(q))+'」</b><small>丟出 1 隻</small>';
+  F.innerHTML = ok ? '<b>'+(stk>=2 ? '連續答對 '+stk+' 次！' : '答對！')+'</b><small>丟出 2 隻・力量 ×'+pow.toFixed(1)+'</small>' : '<b>是「'+esc(ansName(q))+'」</b><small>丟出 1 隻・力量 ×0.5，連對重新算</small>';
   sfx(ok?"tw":"no");
   const e = TQ.e;
   setTimeout(()=>{
@@ -25116,8 +25122,8 @@ function tAnswer(v){
     resumeField();
     /* 第一次丟向這隻淘氣菇又答對：順便發射魔法一擊 */
     if(e && e.k==="mush" && !e.calm && !e.mini){ const key = e.boss ? "s"+(e.stage||0) : "s";
-      if(e.v5q!==key){ e.v5q = key; if(ok && PS.strike) try{ V4Field.magic && V4Field.magic(e, e.boss ? .3 : .55); }catch(x){} } }
-    const cb = TQ.cb; TQ.cb = null; if(cb) cb(ok?2:1);
+      if(e.v5q!==key){ e.v5q = key; if(ok && PS.strike) try{ V4Field.magic && V4Field.magic(e, e.boss ? .12 : .55); }catch(x){} } }
+    const cb = TQ.cb; TQ.cb = null; if(cb) cb(ok?2:1, pow);
     if(Q.queue.length && !Q.open && !Q.pend){ Q.pend = 1; later(()=>{ Q.pend = 0; next(); }, 300); }
   }, ok ? 420 : 800);
 }
@@ -25160,7 +25166,7 @@ function onEngage(e){
   const key = e.boss ? "s"+(e.stage||0) : "s";
   if(e.v5q===key) return false;
   e.v5q = key;
-  enqueue({kind:"strike", e, frac:e.boss ? .3 : .55, title:"魔法星星準備好了！", sub:"答對就發射魔法，一下敲掉一大截"}, 60);
+  enqueue({kind:"strike", e, frac:e.boss ? .12 : .55, title:"魔法星星準備好了！", sub:"答對就發射魔法，一下敲掉一大截"}, 60);
   return false;
 }
 
@@ -25181,6 +25187,7 @@ function runEnd(lines, lv, cleared){
   const tot = RUN.got.reduce((a,b)=>a+b,0);
   if(!tot && RUN.q) lines.push({icon:'<span class="v5crownic">👀</span>', t:"這次答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題！"});
   if(tot) lines.push({icon:'<span class="v5ln">'+seedsRow(RUN.got, 22)+'</span>', t:"這次得到星光種子 "+tot+" 顆（答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題"+(RUN.tq?"，其中丟精靈題 "+RUN.tq+" 題":"")+"）→ 去公主衣帽間換衣服！"});
+  if((RUN.bestStk||0)>=3) lines.push({icon:'<span class="v5crownic">🔥</span>', t:"最多連續答對 "+RUN.bestStk+" 次，丟精靈的力量最高到 ×"+(Math.min(3, 1+.25*(RUN.bestStk-1))).toFixed(1)+"！"});
   if(RUN.gold && lv && !s.crowns[lv.id]){ s.crowns[lv.id] = today(); lines.push({icon:'<span class="v5crownic">👑</span>', t:"這一關拿到金色種子，得到金種子皇冠！"}); }
   RUN = null; save();
 }
