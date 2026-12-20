@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="公主視界" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-<title>公主視界大冒險 V5.3</title>
+<title>公主視界大冒險 V5.4</title>
 <script id="hatch-space-target">
   (() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1820,6 +1820,28 @@ body.v5q-on .v5hud{display:none}
 .v5t-fb small{font-size:clamp(16px,2vw,22px);font-weight:800;color:#6b4a5e}
 body.v5t-on .v5hud{display:none}
 @media (max-aspect-ratio:1/1){ .v5t-box{flex-direction:column} .v5t-card{width:min(70vw,36vh);height:min(70vw,36vh)} }
+/* V5.4 精靈等級 */
+.v5lv{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:900;font-size:12px;color:#5a3b2e;background:#fff;border:3px solid transparent;background-image:linear-gradient(#fff,#fff),var(--r);background-origin:border-box;background-clip:padding-box,border-box;vertical-align:middle}
+.v5xpb{position:relative;height:26px;border-radius:999px;background:#f3e4f5;overflow:hidden;margin:6px auto 4px;max-width:420px;border:2px solid #fff;box-shadow:inset 0 2px 5px rgba(139,63,150,.18)}
+.v5xpb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffd36e,#ff8fb8);border-radius:999px}
+.v5xpb span{position:relative;display:block;text-align:center;line-height:22px;font-size:14px;font-weight:800;color:#6b3a52}
+.v5how{text-align:left;max-width:460px;margin:4px auto;font-size:14px}
+.v5how summary{cursor:pointer;font-weight:800;color:#c2437a}
+.v5rules{margin:6px 0 4px 18px;padding:0;line-height:1.6;text-align:left}
+.v5ttl{display:flex;flex-wrap:wrap;gap:4px}
+.v5ttl span{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:800;color:#5a3b2e;border:3px solid transparent;background-image:linear-gradient(#fff,#fff),var(--r);background-origin:border-box;background-clip:padding-box,border-box}
+/* V5.4 家長眼力報表 */
+.v5par h4{margin:16px 0 6px}
+.v5warn{background:#fff4e0;border:2px solid #f2b54a;border-radius:14px;padding:6px 12px;margin:6px 0;color:#7a4a00}
+.v5warn p{margin:4px 0;line-height:1.6}
+.v5sum{display:flex;flex-wrap:wrap;gap:10px}
+.v5sc{flex:1 1 260px;background:#fff;border:2px solid #f3d0e2;border-radius:14px;padding:8px 12px;line-height:1.6}
+.v5sc p{margin:4px 0}
+.v5tbw{overflow-x:auto}
+.v5rt td,.v5rt th{white-space:nowrap}
+.v5rt tr.cur td{background:#fff3d6}
+.v5tg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:800;background:#eee;color:#666}
+.v5tg.ok{background:#dff5dc;color:#2e7d32}.v5tg.mid{background:#fff1c9;color:#8a6200}.v5tg.no{background:#ffe0e0;color:#b3261e}
 
 </style>
 </head>
@@ -20538,7 +20560,7 @@ function start(host, opts){
   (opts.squad||[]).forEach((s,i)=>{
     const a = i*2.4, rr = 1+Math.sqrt(i)*.45;
     const sp = addSprite(s.c, s.st||0, V(L.pos.x-Math.sin(a)*rr, 0, L.pos.z+1+Math.cos(a)*rr), "follow", s.rb);
-    sp.sid = s.id; sp.name = s.name; if(s.rb){ sp.rb = 1; sp.speed += .6; }
+    sp.sid = s.id; sp.name = s.name; sp.lv = s.lv||1; sp.pw = 1 + ((s.lv||1)-1)*.0075; if(s.lv && sp.m && sp.m.userData) sp.m.userData.bs = .82 + (s.lv-1)*.0038; if(s.rb){ sp.rb = 1; sp.speed += .6; }
     if(opts.lucky && s.c===opts.lucky){ sp.lucky = 1; const st = new T3.Mesh(geo("lkst",()=>new T3.ExtrudeGeometry(starShape(.14,.06), {depth:.03, bevelEnabled:false})), new T3.MeshBasicMaterial({color:opts.lucky==="yellow"||opts.lucky==="white"?0xff8a3d:0xffd94a})); st.position.y = 1.72; sp.m.userData.inner.add(st); sp.m.userData.lkStar = st; }
   });
   g.selColor = ORDER.find(c=>g.sprites.some(s=>s.c===c)) || "red";
@@ -20911,7 +20933,7 @@ function dropNectar(p){
   const a = Math.random()*6.28; m.position.set(p.x+Math.cos(a)*1.4, 0, p.z+Math.sin(a)*1.4);
   g.scene.add(m);
   (g.nectars = g.nectars||[]).push({m, pos:m.position, left:4, t:0, pop:0});
-  hintOnce("nectar", "掉出花蜜滴了！帶精靈走過去，喝了會長大變強");
+  floatText(V(m.position.x, .4, m.position.z), "花蜜滴", "#c27a12"); hintOnce("nectar", "黃色的是花蜜滴！帶精靈走過去，每隻喝一口加 15 經驗");
 }
 function nectarStep(dt){
   const g = G; if(!g.nectars || !g.nectars.length) return;
@@ -20921,23 +20943,32 @@ function nectarStep(dt){
     n.m.rotation.y += dt*1.5;
     if(n.pop<1 || n.left<=0) return;
     g.sprites.forEach(s=>{
-      if(n.left<=0 || s.st>=2 || (s.state!=="follow" && s.state!=="idle") || d2(s.pos, n.pos) > .9) return;
+      if(n.left<=0 || (s.state!=="follow" && s.state!=="idle") || d2(s.pos, n.pos) > .9) return;
       n.drank = n.drank||new Set(); if(n.drank.has(s.id)) return; n.drank.add(s.id);
-      n.left--; growSprite(s);
+      n.left--; xpSprite(s, 15, 1);
     });
     if(n.left<=0){ n.gone = true; g.scene.remove(n.m); burst(V(n.pos.x,.5,n.pos.z), 0xffd75e, 12); }
   });
   g.nectars = g.nectars.filter(n=>!n.gone);
 }
+/* V5.4：經驗值。每升一級身體大一點點、力氣多一點；30／60／90 級換外型 */
+function xpSprite(s, n, nec){
+  const g = G; if(!g || !s || !s.sid || !g.opts.onXP) return;
+  let r = null; try{ r = g.opts.onXP(s.sid, n, nec ? "nectar" : "hit"); }catch(err){}
+  if(nec) floatText(s.pos, "+"+n+" 經驗", "#c27a12");
+  if(!r) return;
+  if(r.up){ s.lv = r.lv; s.pw = r.pw; if(s.m && s.m.userData) s.m.userData.bs = .82 + (r.lv-1)*.0038; floatText(V(s.pos.x, (s.pos.y||0)+.5, s.pos.z), (s.name||"精靈")+" 升到 Lv "+r.lv+"！", "#c2437a"); burst(V(s.pos.x,1.1,s.pos.z), COL[s.c], 10); SFX.calm(); }
+  let k = 0; while(r.st > (s.st||0) && (s.st||0) < 3 && k++ < 3) growSprite(s);
+}
 function growSprite(s){
   const g = G, ud = s.m.userData;
   s.st++;
-  ud.bs = [.85,.97,1.08,1.2][s.st]||ud.bs;
+  ud.bs = s.lv ? .82 + (s.lv-1)*.0038 : ([.85,.97,1.08,1.2][s.st]||ud.bs);
   const old = ud.hat, nh = buildHat(s.c, s.st); nh.position.copy(old.position);
   old.parent.add(nh); old.parent.remove(old); ud.hat = nh;
   s.squash = .5; s.vy = 4; s.pos.y = .05; setFace(ud.face, "happy");
   burst(V(s.pos.x, 1.1, s.pos.z), COL[s.c], 10); SFX.calm();
-  floatText(s.pos, s.st===2 ? "開花了！" : "長出花苞！", "#c27a12");
+  floatText(s.pos, s.st>=3 ? "變成閃耀花仙！" : s.st===2 ? "開花了！" : "長出花苞！", "#c27a12");
   if(s.sid){ (g.result.grown = g.result.grown||{})[s.sid] = s.st; }
 }
 /* 空氣中飄的花瓣（森林）／閃亮露珠（露珠谷） */
@@ -21329,6 +21360,7 @@ function land(s, tgt){
   if(e.k==="mush"){
     if(need && s.c!==need){ bounceOff(s, e); hintOnce("float"+e.id, e.float ? MUSHN[e.type]+"飄在空中，要丟黃精靈才打得到！" : "要"+CN[need]+"精靈才行！"); return; }
     attach(s, e, "hit");
+    if(thrownNow) xpSprite(s, 3);
     if(thrownNow && !e.calm && e.hp>0){ e.hp -= e.max*.1*(ATK[s.c]||1)*(g.opts.atkMul||1); e.squish = .3; burst(V(e.pos.x,1.2*(e.sc||1),e.pos.z), COL[s.c], 6); if(e.hp<=0){ calmMush(e); return; } }
     if(s.c==="purple") pound(s, e);
     if(g.tutor>=0 && !g.mushTip){ g.mushTip = 1; tip("精靈在敲淘氣菇！多丟幾隻，它就會變乖", 4); }
@@ -21411,7 +21443,7 @@ function knockDown(e){
 /* 紫精靈落下重重一壓：大傷害＋淘氣菇暈一下（晚一點才甩人） */
 function pound(s, e){
   const g = G; if(e.calm || e.hp<=0) return;
-  e.hp -= 5*(1+s.st*.25); e.squish = .5; e.shake = Math.max(e.shake||0, 2.2); g.shake = Math.max(g.shake||0, .25);
+  e.hp -= 5*(s.pw||(1+s.st*.25)); e.squish = .5; e.shake = Math.max(e.shake||0, 2.2); g.shake = Math.max(g.shake||0, .25);
   SFX.bonk(); puff(V(e.pos.x,.1,e.pos.z), 1.2); floatText(V(e.pos.x, 1.8*(e.sc||1), e.pos.z), "咚！", "#7d5bb0");
   if(e.k==="mush") setFace(e.m.userData.face, "dizzy");
   if(e.hp<=0){ if(e.k==="mush") calmMush(e); else openGate(e); }
@@ -21433,8 +21465,8 @@ function hit(s, e){
     }
     return;
   }
-  const dmg = (ATK[s.c]||1) * (G.opts.atkMul||1) * (1 + s.st*.25) * (e.sleep ? 2 : 1) * (s.rb ? 1.5 : 1) * (s.lucky ? 1.3 : 1);
-  e.hp -= dmg; SFX.hit();
+  const dmg = (ATK[s.c]||1) * (G.opts.atkMul||1) * (s.pw||(1 + s.st*.25)) * (e.sleep ? 2 : 1) * (s.rb ? 1.5 : 1) * (s.lucky ? 1.3 : 1);
+  e.hp -= dmg; SFX.hit(); if(e.k!=="carry") xpSprite(s, 1);
   if(e.sleep && e.k==="mush"){ e.sleepHits = (e.sleepHits||0)+1; if(e.sleepHits > 6){ wake(e); } }
   burst(V(s.pos.x*.5+e.pos.x*.5, s.pos.y+.3, s.pos.z*.5+e.pos.z*.5), Math.random()<.5?0xffffff:COL[s.c], 1, .75);
   if(e.k==="mush"){ e.squish = .2; setFace(e.m.userData.face, "angry"); }
@@ -22385,7 +22417,7 @@ function saveSet(){ localStorage.setItem(LS_SET, JSON.stringify(SET)); }
 /* ---------------- 孩子進度 ---------------- */
 let C = null, CID = null;
 function uidS(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function newSprite(c, name){ return {id:uidS(), c, st:0, name:name||pickName(c), at:Date.now()}; }
+function newSprite(c, name){ return {id:uidS(), c, st:0, lv:1, xp:0, name:name||pickName(c), at:Date.now()}; }
 function defChild(){
   const d = {v:1, created:today(), today:null, tickets:3, jar:0, nectar:2, spore:0, energyTotal:0,
     seeds:{red:3,yellow:0,blue:0,purple:0,white:0}, squad:[], cap:30, potCount:3, pots:[{},{},{}],
@@ -22813,7 +22845,7 @@ function howTo(){
     + row(portrait("yellow",0), "把彩色花種球搬回家", "新精靈", "花種球是什麼顏色，就長出什麼顏色的精靈")
     + row(ic(A.item("star","#F7D35C")), "完成目標（看右上角小地圖）", "種子＋星星", "種子種在基地長出精靈；星星讓公主升級")
     +'</table>'
-    +'<div class="hgrow"><b>精靈長大：</b>'+[0,1,2,3].map(st=>'<span>'+portrait("red",st)+'<small>'+D.STAGES[st]+(st?'<br>花蜜 '+[0,2,4,8][st]+' 滴':'')+'</small></span>').join('<i>→</i>')+'<p class="small">越長大越漂亮、力氣越大。在基地點精靈就可以餵花蜜。</p></div>'
+    +'<div class="hgrow"><b>精靈升級（1～100 級）：</b>'+[0,1,2,3].map(st=>'<span>'+portrait("red",st)+'<small>'+["Lv 1","Lv 30","Lv 60","Lv 90"][st]+'</small></span>').join('<i>→</i>')+(window.PV5 ? PV5.GROW.rules() : '')+'</div>'
     +'<div class="hgrow cols"><b>5 種顏色的精靈：</b>'+CO.map(c=>'<span>'+portrait(c,2)+'<small>'+COLORS[c].sp+'<br>'+esc(COLORS[c].skill.replace(/（.*）/,""))+'</small></span>').join("")+'<p class="small">基地的「種子商店」可以用蘑菇粉買想要的顏色。</p></div>'
     +'<p class="hlead">公主等級：星星越多等級越高 → 閃亮腳步、光環、仙子翅膀、金色翅膀、彩虹翅膀！現在 '+prLine().replace(/<\/?li[^>]*>/g,"")+'</p>'
     +'<div class="btns"><button type="button" class="f btn pri" id="v4HwOk" data-say="知道了">知道了！</button></div></div>', "#v4HwOk");
@@ -23412,7 +23444,7 @@ function rBase(focusSel){
       +'<span class="pl">'+(ready?"按住 SPACE 拔出來！":COLORS[p.c].n+"色 "+p.got+"/"+need)+'</span>'+(ready?'':'<span class="pbar"><i style="width:'+(p.got/need*100)+'%"></i></span>')+'<span class="hring"></span></button>';
   }).join("");
   const seeds = CO.filter(c=>C.seeds[c]>0||hasColor(c)).map(c=>'<span class="sd" style="--c:'+COLORS[c].hex+'"><i></i>'+COLORS[c].n+' ×'+C.seeds[c]+'</span>').join("") + (C.rbSeed ? '<span class="sd rbs"><i></i>彩虹 ×'+C.rbSeed+'</span>' : '');
-  const spr = C.squad.slice().sort((a,b)=>CO.indexOf(a.c)-CO.indexOf(b.c)||b.st-a.st).map(s=>'<button type="button" class="f spc'+(s.rb?" rb":"")+'" data-s="'+s.id+'" data-say="'+esc(s.name+"，"+(s.rb?"彩虹":"")+COLORS[s.c].n+"精靈，"+D.STAGES[s.st])+'">'+portrait(s.c,s.st)+'<b>'+esc(s.name)+'</b><small>'+D.STAGES[s.st]+'</small></button>').join("");
+  const spr = C.squad.slice().sort((a,b)=>CO.indexOf(a.c)-CO.indexOf(b.c)||(b.lv||0)-(a.lv||0)||b.st-a.st).map(s=>'<button type="button" class="f spc'+(s.rb?" rb":"")+'" data-s="'+s.id+'" data-say="'+esc(s.name+"，"+(s.rb?"彩虹":"")+COLORS[s.c].n+"精靈，"+D.STAGES[s.st])+'">'+portrait(s.c,s.st)+'<b>'+esc(s.name)+'</b><small>'+(window.PV5 ? PV5.GROW.badge(s)+' '+PV5.GROW.title(s.lv) : D.STAGES[s.st])+'</small></button>').join("");
   const potCost = 10*(C.potCount-2);
   root.innerHTML = '<div class="bar"><button type="button" class="f pill back" id="v4BsBack" data-say="回首頁">← 回首頁</button><span class="bt">精靈基地</span>'
     +'<span class="res4"><span>能量罐 <b>'+C.jar+'</b>/300</span><span>花蜜 <b>'+C.nectar+'</b></span><span>蘑菇粉 <b>'+C.spore+'</b></span></span></div>'
@@ -23569,16 +23601,25 @@ function wardrobe(focusId){
 }
 function spriteModal(id){
   const s = C.squad.find(x=>x.id===id); if(!s) return;
-  const cost = [2,4,8][s.st] || 0;
-  openModal('<div class="pop">'+portrait(s.c,s.st)+'</div><h3>'+esc(s.name)+'</h3><p>'+COLORS[s.c].n+'精靈・'+D.STAGES[s.st]+'・力氣 '+(1+s.st*0.5)+'</p><p class="small stg">'+D.STAGES.map((n,i)=>'<span class="'+(i<=s.st?"on":"")+'">'+n+'</span>').join("→")+'</p><p class="small">'+esc(COLORS[s.c].skill)+'</p>'
-    +'<div class="btns">'+(cost?'<button type="button" class="f btn pri" id="v4Feed" data-say="餵花蜜，要 '+cost+' 滴">餵花蜜 '+cost+' 滴 → '+D.STAGES[s.st+1]+'（現有 '+C.nectar+' 滴）</button>':'<p>已經是閃耀花仙了，最漂亮最厲害！</p>')
-    +'<button type="button" class="f btn" id="v4SpClose" data-say="關閉">關閉</button></div>', "#v4Feed", ()=>rBase('[data-s="'+id+'"]'));
+  const G5 = window.PV5 && PV5.GROW; if(G5) G5.ensure(s);
+  const lv = s.lv||1, max = lv>=100, need = G5 ? G5.need(lv) : 0, pct = G5 ? Math.round(G5.bar(s)*100) : 0, pw = G5 ? G5.pw(lv) : 1+s.st*.5;
+  openModal('<div class="pop">'+portrait(s.c,s.st)+'</div><h3>'+esc(s.name)+' '+(G5 ? G5.badge(s) : '')+'</h3>'
+    +'<p>'+COLORS[s.c].n+'精靈・'+(G5 ? G5.title(lv) : D.STAGES[s.st])+'・力氣 ×'+pw.toFixed(2)+'</p>'
+    +(G5 ? '<div class="v5xpb"><i style="width:'+pct+'%"></i><span>'+(max ? '已經 100 級，最厲害了！' : '經驗 '+s.xp+' / '+need+'，再 '+(need-s.xp)+' 就升 Lv '+(lv+1))+'</span></div>' : '')
+    +'<p class="small">'+esc(COLORS[s.c].skill)+'</p>'
+    +(G5 ? '<details class="v5how"><summary>怎麼升級？</summary>'+G5.rules()+'</details>' : '')
+    +'<div class="btns">'+(max ? '' : '<button type="button" class="f btn pri" id="v4Feed" data-say="餵 1 滴花蜜，加 10 經驗">餵 1 滴花蜜 +10 經驗（有 '+C.nectar+' 滴）</button><button type="button" class="f btn" id="v4Feed5" data-say="餵 5 滴花蜜，加 50 經驗">餵 5 滴</button>')
+    +'<button type="button" class="f btn" id="v4SpClose" data-say="關閉">關閉</button></div>', max ? "#v4SpClose" : "#v4Feed", ()=>rBase('[data-s="'+id+'"]'));
   g("v4SpClose").onclick = ()=>{ closeModal(true); rBase('[data-s="'+id+'"]'); };
-  if(g("v4Feed")) g("v4Feed").onclick = ()=>{
-    if(C.nectar<cost){ note("花蜜不夠，還差 "+(cost-C.nectar)+" 滴。完成今天的目標或任務可以拿到花蜜"); return; }
-    C.nectar -= cost; s.st++; C.col.sp[s.c+s.st] = true; questProg("feed",1); save(); sfx("big");
-    closeModal(true); spriteModal(id); say(s.name+"長大了，變成"+D.STAGES[s.st],0);
+  const feed = n=>{
+    if(C.nectar<1){ note("花蜜用完了。打完淘氣菇撿花蜜滴、完成今天的目標或任務可以拿到花蜜"); return; }
+    const r = PV5.feedSprite(id, n); if(!r || r.none) return;
+    questProg("feed",1); save(); sfx("big");
+    closeModal(true); spriteModal(id);
+    say(r.up ? s.name+"升到 "+r.lv+" 級了！" : s.name+"喝了花蜜，加了 "+(r.drops*10)+" 經驗", 0);
   };
+  if(g("v4Feed")) g("v4Feed").onclick = ()=>feed(1);
+  if(g("v4Feed5")) g("v4Feed5").onclick = ()=>feed(5);
 }
 
 /* ---------------- 收藏冊 ---------------- */
@@ -23813,7 +23854,7 @@ function buildDom(){
 let FLD = null;
 function pickSquad(team){
   const out = [];
-  for(const c in team){ C.squad.filter(x=>x.c===c).sort((a,b)=>(b.rb?1:0)-(a.rb?1:0)||b.st-a.st).slice(0, team[c]).forEach(x=>out.push(x)); }
+  for(const c in team){ C.squad.filter(x=>x.c===c).sort((a,b)=>(b.rb?1:0)-(a.rb?1:0)||(b.lv||0)-(a.lv||0)||b.st-a.st).slice(0, team[c]).forEach(x=>out.push(x)); }
   return out;
 }
 function rAction(arg){
@@ -23947,7 +23988,7 @@ function fieldEnd(res){ totInit();
     const was = C.badge = C.badge || {};
     BADGES.forEach(B=>{ const t = badgeTier(B, T[B.k]||0); if(t > (was[B.id]||0)){ was[B.id] = t; C.spore += 2*t; G2.spore += 2*t; lines.push({icon:'<span class="md mini" style="--r:'+["#cd8a4e","#b9c3cc","#f2c14e","conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)"][t-1]+';--c:'+B.c+'"><i>'+"★".repeat(t)+'</i></span>', t:"得到徽章「"+B.n+"」"+TIERN[t-1]+"！蘑菇粉 +"+(2*t)}); } }); }
   if(s.cleared && goalDone){ const hidDone = s.fp.done && s.fp.done.h1; s.fp = {done:{}, mush:{}, gate:{}}; if(hidDone) s.fp.done.h1 = true; }
-  if(window.PV5) try{ PV5.runEnd(lines, lv); }catch(e){ console.error(e); }
+  if(window.PV5) try{ PV5.runEnd(lines, lv, goalDone); }catch(e){ console.error(e); }
   save();
   g("v4").hidden = false; document.body.classList.add("v4-open");
   showFieldResult(lv, s, G2, goalDone, firstClear, lines, res);
@@ -24446,7 +24487,7 @@ const V4 = ()=>window.V4;
 
 /* ---------------- 家長設定 ---------------- */
 const LS = "pv-v5-settings";
-const DEF = {adaptive:true, minLv:1, maxLv:25, start:0, strike:true, maxQ:4, price:1, starQ:true, throwQ:true};
+const DEF = {adaptive:true, minLv:1, maxLv:25, start:0, strike:true, maxQ:4, price:1, starQ:true, throwQ:true, eyeMode:"both"};
 let PS = Object.assign({}, DEF);
 try{ Object.assign(PS, JSON.parse(localStorage.getItem(LS)||"{}")); }catch(e){}
 function saveSet(){ try{ localStorage.setItem(LS, JSON.stringify(PS)); }catch(e){} }
@@ -24463,6 +24504,11 @@ function S(){
   const s = c.v5;
   D5.ITEMS.forEach(it=>{ if((it.start||it.free) && !s.own[it.id]) s.own[it.id] = 1; if(it.start && !s.wear[it.cat]) s.wear[it.cat] = it.id; });
   for(let i=0;i<6;i++) s.seeds[i] = Math.max(0, Math.floor(s.seeds[i]||0));
+  s.eye.st = s.eye.st || {}; s.eye.wk = s.eye.wk || {};
+  if(!s.eye.stv){ s.eye.stv = 1; /* V5.4 以前的紀錄：從最近的題目補進每級統計（當作雙眼） */
+    (s.eye.log||[]).forEach(r=>{ if(r[5]) return; const e = r[7]||"both", ok = !!r[3];
+      const A = (o,k)=>{ const x = o[k] = o[k] || [0,0]; x[0]++; if(ok) x[1]++; };
+      A(s.eye.st[e] = s.eye.st[e] || {}, r[2]); const wk = s.eye.wk[weekKey(r[0])] = s.eye.wk[weekKey(r[0])] || {}; A(wk[e] = wk[e] || {}, r[2]); }); }
   return s;
 }
 function save(){ try{ V4().save(); }catch(e){} }
@@ -24753,8 +24799,15 @@ function record(q, ok, ms){
   const d = s.eye.days[today()] = s.eye.days[today()] || {n:0, ok:0, lv:0, best:0, help:0};
   d.n++; d.lv += q.lv; if(ok){ d.ok++; if(!q.helped) d.best = Math.max(d.best, q.lv); }
   s.tot.q++; if(ok) s.tot.ok++;
-  s.eye.log.push([Date.now(), q.type, q.lv, ok?1:0, Math.round(ms), q.helped?1:0, q.target||0]);
-  if(s.eye.log.length>400) s.eye.log.splice(0, s.eye.log.length-400);
+  const eyeM = PS.eyeMode||"both";
+  s.eye.log.push([Date.now(), q.type, q.lv, ok?1:0, Math.round(ms), q.helped?1:0, q.target||0, eyeM]);
+  if(s.eye.log.length>2500) s.eye.log.splice(0, s.eye.log.length-2500);
+  /* V5.4 報表：每一級、每一週的答題數與答對數（按「看不清楚」放大的題目另外算，不算進該級） */
+  if(!q.helped){
+    const A = (o, k)=>{ const r = o[k] = o[k] || [0,0]; r[0]++; if(ok) r[1]++; };
+    const se = s.eye.st[eyeM] = s.eye.st[eyeM] || {}; A(se, q.lv);
+    const wk = s.eye.wk[weekKey()] = s.eye.wk[weekKey()] || {}; const we = wk[eyeM] = wk[eyeM] || {}; A(we, q.lv);
+  } else { const wk = s.eye.wk[weekKey()] = s.eye.wk[weekKey()] || {}; wk.help = (wk.help||0)+1; }
   if(RUN){ RUN.q++; if(ok) RUN.ok++; }
   /* 自動調整：答對 3 題約對 2 題的大小 */
   if(PS.adaptive && !q.helped){
@@ -24939,14 +24992,16 @@ function onEngage(e){
 function runStart(lv, type){
   Q.queue.length = 0; Q.timers.forEach(clearTimeout); Q.timers = []; Q.pend = 0; Q.drainCb = null; if(Q.open) closeOverlay();
   if(TQ.open){ const el = g("v5t"); if(el) el.hidden = true; document.body.classList.remove("v5t-on"); TQ.open = false; TQ.cb = null; }
+  hookField();
   RUN = {lv:lv.id, mode:lv.mode||"", world:lv.world||1, type:TYPE_OK[type]||"e", got:[0,0,0,0,0,0], q:0, ok:0, gold:false, tq:0, tqOk:0};
   S(); save();
 }
 function pending(){ return Q.open || TQ.open || Q.queue.length>0 || !!Q.pend; }
 function drain(cb){ Q.drainCb = cb; if(!Q.open && !Q.pend) next(); }
 function seedsRow(arr, sz){ let h = ""; for(let t=5;t>=1;t--) if(arr[t]) h += '<span class="v5sr">'+D5.seedSVG(t, sz||26)+'<b>×'+arr[t]+'</b></span>'; return h; }
-function runEnd(lines, lv){
+function runEnd(lines, lv, cleared){
   const s = S(); if(!s || !RUN) return;
+  try{ xpEnd(lines, !!cleared); }catch(e){ console.error(e); }
   const tot = RUN.got.reduce((a,b)=>a+b,0);
   if(!tot && RUN.q) lines.push({icon:'<span class="v5crownic">👀</span>', t:"這次答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題！"});
   if(tot) lines.push({icon:'<span class="v5ln">'+seedsRow(RUN.got, 22)+'</span>', t:"這次得到星光種子 "+tot+" 顆（答了 "+RUN.q+" 題眼力題，答對 "+RUN.ok+" 題"+(RUN.tq?"，其中丟精靈題 "+RUN.tq+" 題":"")+"）→ 去公主衣帽間換衣服！"});
@@ -25137,6 +25192,158 @@ function look3d(L){
   return L;
 }
 
+/* ---------------- V5.4 精靈成長：1～100 級 ----------------
+   規則（孩子和家長都看得懂）：
+   敲一下淘氣菇／機關 +1 經驗、答對題目丟出去命中 +3、喝一口花蜜滴 +15、
+   在基地餵 1 滴花蜜 +10、過關時出場的精靈每隻 +10（困難 +15、超難 +20），沒過關也 +3。
+   每升一級需要的經驗越來越多：Lv n → n+1 要 20＋6n。每 10 級換一個稱號，30／60／90 級換外型，
+   力氣從 1 倍慢慢長到 100 級的 1.74 倍，身體也會一點一點變大。 */
+const GROW = {
+  MAX: 100,
+  TITLES: ["種子寶寶","小嫩芽","小葉子","小花苞","大花苞","盛開","花仙子","銀翼花仙","金冠花仙","星光花仙","傳說花仙"],
+  RING: ["#e8d9c9","#a8dd8f","#6cc46b","#f6b6d8","#ee7fb0","#ff9a6b","#c39bff","#b9c3cc","#f2c14e","#7fc8ff","conic-gradient(#ff8a8a,#ffd36e,#8fe08a,#7fc8ff,#c39bff,#ff8a8a)"],
+  need(lv){ return 20 + 6*lv; },
+  tier(lv){ return Math.min(10, Math.floor(lv/10)); },
+  title(lv){ return this.TITLES[this.tier(lv)]; },
+  stOf(lv){ return lv>=90 ? 3 : lv>=60 ? 2 : lv>=30 ? 1 : 0; },
+  pw(lv){ return 1 + (lv-1)*.0075; },
+  ensure(sp){
+    if(!sp) return sp;
+    if(sp.lv==null){ sp.keep = sp.st||0; sp.lv = [1,10,20,30][sp.st||0]; sp.xp = 0; }
+    sp.st = Math.max(this.stOf(sp.lv), sp.keep||0);
+    return sp;
+  },
+  all(){ try{ (V4().C.squad||[]).forEach(x=>this.ensure(x)); }catch(e){} },
+  add(sp, n){
+    this.ensure(sp);
+    if(sp.lv>=this.MAX){ sp.xp = 0; return {up:false, lv:sp.lv, st:sp.st, pw:this.pw(sp.lv), max:true}; }
+    sp.xp += n; let up = false;
+    while(sp.lv<this.MAX && sp.xp>=this.need(sp.lv)){ sp.xp -= this.need(sp.lv); sp.lv++; up = true; }
+    if(sp.lv>=this.MAX) sp.xp = 0;
+    const st = Math.max(this.stOf(sp.lv), sp.keep||0);
+    if(st>sp.st){ sp.st = st; try{ const C = V4().C; C.col.sp[sp.c+st] = true; }catch(e){} }
+    return {up, lv:sp.lv, st:sp.st, pw:this.pw(sp.lv)};
+  },
+  bar(sp){ this.ensure(sp); return sp.lv>=this.MAX ? 1 : sp.xp/this.need(sp.lv); },
+  badge(sp){ this.ensure(sp); return '<span class="v5lv" style="--r:'+this.RING[this.tier(sp.lv)]+'">Lv '+sp.lv+'</span>'; },
+  rules(){ return '<ul class="v5rules"><li>敲一下淘氣菇、花門、星星燈：<b>+1</b></li><li>答對題目丟出去打中：<b>+3</b></li><li>喝一口花蜜滴（打完淘氣菇掉出來的黃色水滴）：<b>+15</b></li><li>在精靈基地餵 1 滴花蜜：<b>+10</b></li><li>過關：這次出場的精靈每隻 <b>+10</b>（困難 +15、超難 +20）；沒過關也有 +3</li></ul>'
+    +'<p class="small">升一級要的經驗越來越多（Lv n 升 n+1 要 20＋6n）。每 10 級換一個稱號，30、60、90 級換外型；等級越高力氣越大、身體也慢慢長大。常帶的精靈大約要好幾個月才到 100 級。</p>'
+    +'<p class="small v5ttl">'+this.TITLES.map((t,i)=>'<span style="--r:'+this.RING[i]+'">'+(i===10?"100":i===0?"1–9":(i*10)+"–"+(i*10+9))+' '+t+'</span>').join("")+'</p>'; }
+};
+let RUN_SQ = [];
+function onXP(sid, n, why){
+  let C = null; try{ C = V4().C; }catch(e){} if(!C) return null;
+  const sp = C.squad.find(x=>x.id===sid); if(!sp) return null;
+  const r = GROW.add(sp, n);
+  if(RUN){ RUN.xp = (RUN.xp||0)+n; if(r.up){ RUN.ups = RUN.ups||{}; RUN.ups[sid] = r.lv; } }
+  return r;
+}
+function hookField(){
+  const F = window.V4Field; if(!F || F.v5xp) return;
+  const st0 = F.start; F.v5xp = 1;
+  F.start = function(root, o){ try{ if(o){ GROW.all(); o.onXP = onXP; RUN_SQ = (o.squad||[]).map(x=>x.id); } }catch(e){} return st0.apply(this, arguments); };
+}
+function feedSprite(id, drops){
+  const C = V4().C, sp = C.squad.find(x=>x.id===id); if(!sp) return null;
+  drops = Math.min(drops, C.nectar); if(drops<=0) return {none:true};
+  C.nectar -= drops; const was = GROW.ensure(sp).lv; const r = GROW.add(sp, drops*10); save();
+  return Object.assign({drops, from:was}, r);
+}
+function xpEnd(lines, cleared){
+  if(!RUN) return;
+  let C = null; try{ C = V4().C; }catch(e){} if(!C) return;
+  const bonus = cleared ? (RUN.mode==="x" ? 20 : RUN.mode==="h" ? 15 : 10) : 3;
+  RUN_SQ.forEach(id=>{ const r = onXP(id, bonus, "clear"); });
+  const ups = Object.entries(RUN.ups||{}).map(([id,lv])=>{ const sp = C.squad.find(x=>x.id===id); return sp ? esc(sp.name)+" Lv "+lv : ""; }).filter(Boolean);
+  if(RUN_SQ.length) lines.push({icon:'<span class="v5crownic">⭐</span>', t:"精靈經驗：出場的 "+RUN_SQ.length+" 隻各 +"+bonus+(cleared?"（過關）":"（下次加油）")+"，這趟一共 +"+(RUN.xp||0)+(ups.length?"。升級："+ups.slice(0,6).join("、")+(ups.length>6?" 等 "+ups.length+" 隻":""):"")});
+  RUN_SQ = [];
+}
+
+/* ---------------- V5.4 家長眼力報表 ---------------- */
+function weekKey(d){ d = d ? new Date(d) : new Date(); const k = (d.getDay()+6)%7; d.setDate(d.getDate()-k); return today(d); }
+const EYEN = {both:"雙眼", L:"左眼（遮右眼）", R:"右眼（遮左眼）"};
+function calNow(){ try{ return state.settings.calib; }catch(e){ return null; } }
+function mulNow(){ try{ return state.settings.multiplier||1; }catch(e){ return 1; } }
+function lvInfo(lv){
+  const cal = calNow(), mul = mulNow();
+  const mm = 160*Math.pow(.8235, lv-1)*mul;
+  let px = 0, va = 0, lm = 0;
+  try{ px = mm*SizeManager.pxPerMm(cal); }catch(e){}
+  if(cal && cal.distance>0){ const arc = Math.atan(mm/1000/cal.distance)*180/Math.PI*60; va = 5/arc; lm = Math.log10(arc/5); }
+  return {mm, px, va, lm};
+}
+const fva = v=>v>=1 ? v.toFixed(1) : v>=.1 ? v.toFixed(2) : v.toFixed(3);
+function stable(tab){
+  /* 穩定看得清：這一級至少答 5 題、答對 8 成以上，取最小的視標（等級數字最大） */
+  let best = 0;
+  Object.keys(tab||{}).forEach(k=>{ const r = tab[k]; if(r[0]>=5 && r[1]/r[0]>=.8) best = Math.max(best, +k); });
+  return best;
+}
+function winTab(eye, days){
+  const s = S(), t0 = Date.now()-days*864e5, tab = {};
+  s.eye.log.forEach(r=>{ if(r[0]<t0 || r[5] || (r[7]||"both")!==eye) return; const o = tab[r[2]] = tab[r[2]] || [0,0]; o[0]++; if(r[3]) o[1]++; });
+  return tab;
+}
+function reportHTML(){
+  const s = S(), cal = calNow() || {}, mul = mulNow();
+  let ppm = 0; try{ ppm = SizeManager.pxPerMm(cal); }catch(e){}
+  const small = Math.min(innerWidth||1000, innerHeight||800) < 700 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
+  const warn = [];
+  if(!cal.measured) warn.push("螢幕還沒有用信用卡框實際量過，現在是用「"+(cal.tvInch||"?")+" 吋、"+(cal.resW||"?")+" 像素寬」估算的，換算可能差很多。請到設定的「螢幕校正」量一次。");
+  if(small && (cal.tvInch||0)>=24) warn.push("這台看起來是手機或平板，但螢幕設定是 "+cal.tvInch+" 吋。若孩子用這台玩，視標實際大小和換算都會不準；請在這台裝置上重新設定螢幕尺寸和距離，或用信用卡框量一次。");
+  const eyes = Object.keys(s.eye.st).filter(e=>Object.keys(s.eye.st[e]).length);
+  if(!eyes.length) eyes.push(PS.eyeMode||"both");
+  const lvs = new Set(); eyes.forEach(e=>Object.keys(s.eye.st[e]||{}).forEach(k=>lvs.add(+k)));
+  const L = curL(); [Math.round(L)-2, Math.round(L)-1, Math.round(L), Math.round(L)+1, Math.round(L)+2].forEach(v=>{ if(v>=1 && v<=25) lvs.add(v); });
+  const lvList = Array.from(lvs).sort((a,b)=>a-b);
+  const cell = r=>r ? (Math.round(r[1]/r[0]*100)+'%<small>（'+r[1]+'/'+r[0]+'）</small>') : '<span class="muted">-</span>';
+  const tag = r=>!r || r[0]<5 ? '<span class="v5tg">題數還不夠</span>' : r[1]/r[0]>=.8 ? '<span class="v5tg ok">看得清</span>' : r[1]/r[0]>=.5 ? '<span class="v5tg mid">邊緣</span>' : '<span class="v5tg no">還看不清</span>';
+  let h = '<h4>① 換算用的設定</h4><p class="muted">螢幕 '+(cal.tvInch||"?")+' 吋・解析度 '+(cal.resW||"?")+'×'+(cal.resH||"?")+'・縮放 '+(cal.zoom||100)+'%・'+(cal.measured?'<b>已用信用卡框實測</b>':'<b>估算（未實測）</b>')+'・1 mm ≈ '+(ppm?ppm.toFixed(2):"?")+' px・觀看距離 <b>'+(cal.distance||"?")+' 公尺</b>・尺寸倍率 '+mul+'</p>'
+    + (warn.length ? '<div class="v5warn">'+warn.map(w=>'<p>⚠ '+esc(w)+'</p>').join("")+'</div>' : '')
+    + '<p class="muted">換算方法：視標高度 = 160 mm × 0.8235^(等級−1) × 倍率；在上面的距離下算出視角，視標高 5 分角（1/12 度）算視力 1.0。<b>這是遊戲裡的換算，不是眼科檢查</b>：螢幕尺寸、距離、孩子有沒有坐好、光線、專注度都會影響，只適合看自己的進步趨勢，請以眼科醫師的檢查為準。</p>'
+    + '<h4>② 現在的狀況</h4><div class="v5sum">';
+  eyes.forEach(e=>{
+    const w14 = winTab(e, 14), stb = stable(w14), all = stable(s.eye.st[e]);
+    const li = stb ? lvInfo(stb) : null, lL = lvInfo(Math.round(L));
+    h += '<div class="v5sc"><b>'+EYEN[e]+'</b>'
+      + '<p>最近 14 天穩定看得清的最小視標：'+(stb ? '<b>第 '+stb+' 級</b>（高 '+li.mm.toFixed(1)+' mm，約當視力 <b>'+fva(li.va)+'</b>）' : '<b>題數還不夠</b>（同一級要答 5 題以上、答對 8 成）')+'</p>'
+      + '<p>有紀錄以來最好：'+(all ? '第 '+all+' 級（約當視力 '+fva(lvInfo(all).va)+'）' : '還沒有')+'</p>'
+      + (e===(PS.eyeMode||"both") ? '<p>自動調整現在停在 <b>第 '+L.toFixed(1)+' 級</b>（大約答對 2/3 的大小，高 '+lL.mm.toFixed(1)+' mm，約當視力 '+fva(lL.va)+'）</p>' : '')
+      + '</div>';
+  });
+  h += '</div>';
+  h += '<h4>③ 每一級的實際大小與答對率</h4><div class="v5tbw"><table class="v4tb v5rt"><tr><th>等級</th><th>視標高</th><th>畫面上</th><th>約當視力</th><th>logMAR</th>'
+    + eyes.map(e=>'<th>'+EYEN[e]+'<br><small>最近 14 天</small></th><th>'+EYEN[e]+'<br><small>全部</small></th>').join("")+'</tr>';
+  lvList.slice().reverse().forEach(lv=>{
+    const li = lvInfo(lv);
+    h += '<tr'+(lv===Math.round(L)?' class="cur"':'')+'><td>第 '+lv+' 級</td><td>'+li.mm.toFixed(1)+' mm</td><td>'+Math.round(li.px)+' px</td><td>'+fva(li.va)+'</td><td>'+li.lm.toFixed(2)+'</td>'
+      + eyes.map(e=>{ const a = winTab(e,14)[lv], b = (s.eye.st[e]||{})[lv]; return '<td>'+cell(a)+' '+tag(a)+'</td><td>'+cell(b)+'</td>'; }).join("")+'</tr>';
+  });
+  h += '</table></div><p class="muted">看得清＝答 5 題以上且答對 8 成以上；邊緣＝5～8 成；還看不清＝不到 5 成（猜的機率是 1/4）。「看不清楚」放大過的題目不算在表裡。等級越大，視標越小。</p>';
+  const wks = Object.keys(s.eye.wk).sort().reverse().slice(0, 10);
+  h += '<h4>④ 每週趨勢</h4><div class="v5tbw"><table class="v4tb"><tr><th>週（週一）</th>'+eyes.map(e=>'<th>'+EYEN[e]+'<br><small>題數・答對率</small></th><th>'+EYEN[e]+'<br><small>穩定看清的最小等級</small></th>').join("")+'<th>按「看不清楚」</th></tr>';
+  wks.forEach(k=>{
+    const W = s.eye.wk[k];
+    h += '<tr><td>'+k+'</td>'+eyes.map(e=>{ const t = W[e]||{}; let n=0, ok=0; Object.values(t).forEach(r=>{ n+=r[0]; ok+=r[1]; }); const st = stable(t);
+      return '<td>'+(n ? n+' 題・'+Math.round(ok/n*100)+'%' : '-')+'</td><td>'+(st ? '第 '+st+' 級（約當 '+fva(lvInfo(st).va)+'）' : '-')+'</td>'; }).join("")+'<td>'+(W.help||0)+'</td></tr>';
+  });
+  if(!wks.length) h += '<tr><td colspan="'+(2+eyes.length*2)+'">還沒有紀錄</td></tr>';
+  h += '</table></div>';
+  const ty = {}; s.eye.log.forEach(r=>{ if(r[5]) return; const o = ty[r[1]] = ty[r[1]] || [0,0,0]; o[0]++; if(r[3]) o[1]++; o[2]+=r[2]; });
+  h += '<h4>⑤ 各種題型</h4><p class="muted">'+Object.entries(ty).map(([k,o])=>(TYPE_NAME[k]||k)+'：'+o[0]+' 題，答對 '+Math.round(o[1]/o[0]*100)+'%，平均第 '+(o[2]/o[0]).toFixed(1)+' 級').join("　")+'（題型難度不同，數字和圖形通常比 E 和缺口圓環容易）</p>';
+  return h;
+}
+function reportText(){
+  const s = S(), cal = calNow()||{};
+  const lines = ["公主視界大冒險 眼力紀錄（"+today()+"）", "設定：螢幕 "+cal.tvInch+" 吋、"+(cal.measured?"已實測":"未實測")+"、距離 "+cal.distance+" 公尺。遊戲換算，不是眼科檢查。"];
+  Object.keys(s.eye.st).forEach(e=>{
+    const stb = stable(winTab(e,14));
+    lines.push(EYEN[e]+"：最近 14 天穩定看清第 "+(stb||"-")+" 級"+(stb?"（高 "+lvInfo(stb).mm.toFixed(1)+" mm，約當視力 "+fva(lvInfo(stb).va)+"）":"（題數不夠）"));
+    Object.keys(s.eye.st[e]).sort((a,b)=>b-a).forEach(lv=>{ const r = s.eye.st[e][lv]; lines.push("  第 "+lv+" 級（約當 "+fva(lvInfo(+lv).va)+"）："+r[1]+"/"+r[0]+" 答對 "+Math.round(r[1]/r[0]*100)+"%"); });
+  });
+  return lines.join("\n");
+}
+
 /* ---------------- 家長專區 ---------------- */
 function parent(d){
   const s = S(); if(!s || !d) return;
@@ -25144,8 +25351,13 @@ function parent(d){
     .map(([dt,x])=>'<tr><td>'+dt+'</td><td>'+x.n+'</td><td>'+(x.n?Math.round(x.ok/x.n*100):0)+'%</td><td>'+(x.n?(x.lv/x.n).toFixed(1):"-")+'</td><td>'+(x.best||"-")+'</td><td>'+(x.help||0)+'</td></tr>').join("");
   const recent = s.eye.log.slice(-24).reverse().map(r=>'<span class="v5lg '+(r[3]?"ok":"no")+'">'+(TYPE_NAME[r[1]]||r[1])+' 第'+r[2]+'級'+(r[5]?'（放大）':'')+'</span>').join("");
   const box = document.createElement("div"); box.className = "v5par"; box.id = "v5Par";
-  box.innerHTML = '<h3>V5 眼力訓練融入冒險（品相鑑定）</h3>'
-    +'<p class="muted">不用先練習：冒險中「魔法一擊」與「品相鑑定」直接出題。視標依孩子現在的等級（自動調整到答對約 2/3 的大小）出題：綠種子＝大 2 級、藍＝同級、紫＝小 1 級、金＝小 2 級，越高級能答錯的次數越少。等級只代表顯示尺寸，不等於視力值，也不能取代眼科檢查與治療。</p>'
+  box.innerHTML = '<h3>眼力報表</h3>'
+    +'<div class="v4pg"><label class="v4pbig">現在用哪隻眼睛玩（之後的題目會記在這裡）<select id="v5pEye">'+Object.entries(EYEN).map(([k,n])=>'<option value="'+k+'"'+(k===(PS.eyeMode||"both")?" selected":"")+'>'+n+'</option>').join("")+'</select></label></div>'
+    +'<p class="muted">有遮眼訓練時，開始前在這裡選好，報表會把左眼、右眼、雙眼分開算。</p>'
+    + reportHTML()
+    +'<button class="btn" id="v5pCopy" type="button">複製報表文字（可以貼給醫師或自己記錄）</button>'
+    +'<h3>V5 眼力訓練設定</h3>'
+    +'<p class="muted">視標會自動變大小：答對（題目不比現在等級大）等級 +0.2、答錯 −0.4，大約停在答對 2/3 的大小。種子品相在這個等級上加減：綠種子大 2 級、藍同級、紫小 1 級、金小 2 級，越高級能答錯的次數越少。按「看不清楚」放大的題目不算進調整。</p>'
     +'<div class="v4pg">'
     +'<label>起始等級（自動調整的起點）<input type="number" id="v5pStart" min="1" max="25" value="'+(PS.start||"")+'" placeholder="跟首頁的等級一樣"></label>'
     +'<label><input type="checkbox" id="v5pAd"'+(PS.adaptive?" checked":"")+'> 自動調整眼力等級（目前 <b>'+curL().toFixed(1)+'</b> 級）</label>'
@@ -25158,10 +25370,12 @@ function parent(d){
     +'</div><button class="btn primary" id="v5pSave" type="button">儲存 V5 設定</button> <button class="btn" id="v5pResetL" type="button">眼力等級回到起始等級</button>'
     +'<h4>星光種子（'+esc(typeof activeChild==="function"?activeChild().name:"孩子")+'）</h4><p class="muted">'+[1,2,3,4,5].map(t=>T[t].name+' '+s.seeds[t]).join("・")+'・累計答題 '+s.tot.q+' 題，答對 '+(s.tot.q?Math.round(s.tot.ok/s.tot.q*100):0)+'%・衣服 '+D5.ITEMS.filter(it=>s.own[it.id] && !it.free && !it.start).length+' 件</p>'
     +'<div class="v4pg">'+[1,2,3,4,5].map(t=>'<label>'+T[t].name+' <input type="number" id="v5g'+t+'" value="0" style="width:5em"></label>').join("")+'</div><button class="btn" id="v5pGive" type="button">給予種子</button>'
-    +'<h4>近 14 天眼力題</h4><table class="v4tb"><tr><th>日期</th><th>題數</th><th>答對率</th><th>平均等級</th><th>答對最小（最高等級）</th><th>看不清楚</th></tr>'+(days||'<tr><td colspan="6">還沒有紀錄</td></tr>')+'</table>'
+    +'<h4>近 14 天每天</h4><table class="v4tb"><tr><th>日期</th><th>題數</th><th>答對率</th><th>平均等級</th><th>答對過的最小（最大等級）</th><th>看不清楚</th></tr>'+(days||'<tr><td colspan="6">還沒有紀錄</td></tr>')+'</table>'
     +'<p class="muted">最近的題目（綠＝答對）：</p><div class="v5lgs">'+(recent||"還沒有紀錄")+'</div>';
   const old = g("v5Par"); if(old) old.remove();
   d.appendChild(box);
+  g("v5pEye").onchange = ()=>{ PS.eyeMode = g("v5pEye").value; saveSet(); note("之後的題目記在："+EYEN[PS.eyeMode]); };
+  g("v5pCopy").onclick = ()=>{ const t = reportText(); try{ navigator.clipboard.writeText(t).then(()=>note("已複製報表文字"), ()=>prompt("複製下面的文字", t)); }catch(e){ prompt("複製下面的文字", t); } };
   g("v5pSave").onclick = ()=>{
     const v = id=>parseInt(g(id).value,10);
     PS.start = clamp(v("v5pStart")||0, 0, 25); PS.adaptive = g("v5pAd").checked; PS.minLv = clamp(v("v5pMin")||1,1,25); PS.maxLv = clamp(v("v5pMax")||25, PS.minLv, 25);
@@ -25172,9 +25386,9 @@ function parent(d){
   g("v5pGive").onclick = ()=>{ for(let t=1;t<=5;t++){ const n = parseInt(g("v5g"+t).value,10)||0; s.seeds[t] = Math.max(0, s.seeds[t]+n); } save(); parent(d); note("已給予"); };
 }
 
-function boot(){ buildOverlay(); }
+function boot(){ buildOverlay(); hookField(); setTimeout(hookField, 1500); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-return {after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
+return {GROW, feedSprite, onXP, reportHTML, reportText, after, rDress, avatar, look3d, onLoot, onEngage, throwQ, runStart, runEnd, pending, drain, key, isOpen, briefLine, parent, princessHTML, S, curL, get PS(){ return PS; }, _Q:Q};
 })();
 window.PV5 = PV5;
 
