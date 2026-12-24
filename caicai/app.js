@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-const VERSION = '試玩版 0.2';
+const VERSION = '試玩版 0.2.1';
 const { Engine } = window.ENGINE, ART = window.ART, $ = (s, r = document) => r.querySelector(s), app = $('#app');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -256,6 +256,10 @@ for (const k of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 
 document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.par,.themes,input')) e.preventDefault(); }, { passive: false }); let lt = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lt < 320 && !e.target.closest('button,input')) e.preventDefault(); lt = n; }, { passive: false });
 new ResizeObserver(() => layout()).observe(document.documentElement); addEventListener('resize', () => { layout(); }); history.pushState(null, ''); addEventListener('popstate', () => { history.pushState(null, ''); if (!app.classList.contains('s-home')) home(); });
 
-(async () => { await DB.open(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } await home(); if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker.register('sw.js').catch(() => { }); })();
+(async () => { await DB.open(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } await home(); if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const had = !!navigator.serviceWorker.controller; let fresh = false; const swap = () => { if (fresh && app.classList.contains('s-home') && !adding && !resting) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } }); new MutationObserver(swap).observe(app, { attributes: true, attributeFilter: ['class'] });
+  const reg = await navigator.serviceWorker.register('sw.js').catch(() => null); document.addEventListener('visibilitychange', () => { if (!document.hidden && reg) reg.update().catch(() => { }); });
+} })();
 window.__app = { addFiles, mine, get ui() { return ui; }, get eng() { return eng; }, get W() { return W; }, DB, set, openPic, home, save, get saving() { return saving; } };
 })();
